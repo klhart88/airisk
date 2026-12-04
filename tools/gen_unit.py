@@ -15,9 +15,11 @@ def Q(id, lv, bok, q, opts, term, defn, sec, why, c=None, twin=None, ds=None):
     if ds: d["ds"] = ds
     return d
 
-def R(id, domain, bok, q, opts, why):
-    """One held-back readiness item (opts[0] correct)."""
-    return {"id": id, "domain": domain, "bok": bok, "q": q, "opts": list(opts), "a": 0, "why": why}
+def R(id, domain, bok, q, opts, why, ds=None):
+    """One held-back readiness item (opts[0] correct). ds as in Q for date-sensitive items."""
+    d = {"id": id, "domain": domain, "bok": bok, "q": q, "opts": list(opts), "a": 0, "why": why}
+    if ds: d["ds"] = ds
+    return d
 
 def K(lv, who, when, q):
     """A situation-first question to ask. who: vendor | owner | leadership."""

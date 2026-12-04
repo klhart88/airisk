@@ -153,7 +153,7 @@ UNIT = {
       "Grounding (RAG)", "Retrieving relevant content from a source, such as a document library, and sending it to the model with the question.", 1,
       "With RAG, company content travels to the model with each request. That's why grounding sits in the data layer: what is retrieved, what is sent, what is kept.", c=["C8"]),
     Q("m01-1h", 1, "I.A", "Which of these is an AI capability rather than an AI application?",
-      ["Summarizing incoming claim documents for the team", "Copilot, used across the company's office tools", "The vendor's SaaS claims-management platform", "Claude.ai, used through a team subscription"],
+      ["Summarizing incoming claim documents for the team", "Microsoft Copilot, an AI assistant product", "The vendor's SaaS claims-management platform", "Claude.ai, used through a team subscription"],
       "AI capability", "What the AI does inside a process, such as summarization, document analysis, recommendations or an agentic workflow.", 0,
       "Capabilities describe what the AI does. They're what intake should trigger on, because an application can gain a capability without being sold as AI.", c=["C1"]),
 
@@ -286,7 +286,7 @@ UNIT = {
     {"t": "Hidden AI exposure", "d": "AI introduced through features of an application not marketed as AI."}
   ],
   "refs": [
-    {"t": "MCP Security Best Practices", "u": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices", "note": "purpose, scope and attack overview"},
+    {"t": "MCP Security Best Practices", "u": "https://modelcontextprotocol.io/docs/latest/tutorials/security/security_best_practices", "note": "purpose, scope and attack overview"},
     {"t": "OWASP Top 10 for LLM Applications (2026)", "u": "https://genai.owasp.org/llm-top-10/", "note": "introduction"},
     {"t": "NIST AI Risk Management Framework", "u": "https://www.nist.gov/itl/ai-risk-management-framework", "note": "MAP function"}
   ]

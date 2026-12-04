@@ -378,7 +378,7 @@ window.UNIT_CONTENT["m01"] = {
    "bok": "I.A",
    "q": "Which of these is an AI capability rather than an AI application?",
    "opts": [
-    "Copilot, used across the company's office tools",
+    "Microsoft Copilot, an AI assistant product",
     "The vendor's SaaS claims-management platform",
     "Claude.ai, used through a team subscription",
     "Summarizing incoming claim documents for the team"
@@ -817,7 +817,7 @@ window.UNIT_CONTENT["m01"] = {
  "refs": [
   {
    "t": "MCP Security Best Practices",
-   "u": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices",
+   "u": "https://modelcontextprotocol.io/docs/latest/tutorials/security/security_best_practices",
    "note": "purpose, scope and attack overview"
   },
   {
