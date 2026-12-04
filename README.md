@@ -1,11 +1,11 @@
-# AI Risk Competency — Phase 1 + Quick Response Advisor
+# AI Risk Competency — V1 (plan v0.5)
 
-A personal web app for the 8-week Enterprise AI Risk, Governance & Audit Readiness program.
-Phase 1 covers the learning side: weekly objectives, readings, self-checks, "explain it" and
-teach-back prompts, reflection log, spaced review queue, competency tracker, and backup.
-It syncs between your devices through Supabase.
+A personal web app for the Enterprise AI Risk, Governance & Audit Readiness program (plan v0.5): 16 units in five Parts,
+quiz-earned levels (L1 Aware, L2 Conversant, L3 Applied), "In practice" scenes on the fictional DocAssist case,
+a review ladder, level-gated Build steps that grow six portfolio artifacts, a held-back AIGP readiness bank,
+Word and Excel exports, and the Quick Response Advisor. It syncs between devices through Supabase.
 
-Plain static files: no build step, no server code.
+Plain static files: no build step, no server code. Rebuilt on the learning engine of the AI Fluency Trainer.
 
 ## What's in the folder
 
@@ -13,48 +13,34 @@ Plain static files: no build step, no server code.
 | --- | --- |
 | `index.html` | The app page |
 | `css/app.css` | Styles (light and dark mode) |
-| `js/config.js` | **Your Supabase details go here** |
-| `js/content.js` | Program content (weeks, objectives, readings, self-check questions). Edit to change what the app shows |
-| `js/store.js` | Local storage and Supabase sync |
+| `js/config.js` | Your Supabase details |
+| `js/core.js` | Program constants: Parts, units, levels, AIGP domains, concerns, competencies |
+| `content/` | One file per unit (generated), `artifacts.js` (artifact fields) and `readiness.js` (held-back bank) |
+| `js/engine.js` | Learning logic: leveled quiz, review ladder, scenes, build steps, readiness. All data goes through the Store under `v5:` record ids |
+| `js/store.js` | Local storage and Supabase sync (unchanged) |
 | `js/app.js` | Screens and behavior |
-| `js/vendor/supabase.js` | Supabase client library (bundled, so no outside script is loaded) |
+| `js/exports.js` | Word and Excel exports, built in the browser |
+| `advisor.html`, `js/advisor.js`, `js/ai-provider.js` | Quick Response Advisor |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and home-screen install |
-| `supabase/schema.sql` | Database table and privacy rules |
+| `supabase/schema.sql` | Database table and privacy rules (row-level security) |
+| `tools/` | Authoring: `AUTHORING.md`, `src/*.py` unit sources, `gen_unit.py`, `check_bank.js`, `test_unit.js`, `test_exports.js`, `update_shell.js` |
 
-## Setup (about 15 minutes)
+## Setup
 
-### 1. Create the database
+Unchanged from the earlier version: run `supabase/schema.sql` in your Supabase project, put the Project URL and
+anon key in `js/config.js`, and upload the folder to your static host over https. Never put the `service_role`
+key in the app.
 
-1. In Supabase, create a new project (or reuse one — the table name `app_records` won't clash with most apps).
-2. Open **SQL Editor > New query**, paste the contents of `supabase/schema.sql`, and click **Run**.
-3. Open **Authentication > Providers** and confirm **Email** is enabled.
-   - Optional: in the Email provider settings, turn off **Confirm email** if you don't want a confirmation email when you create your account.
-4. Open **Authentication > URL Configuration** and set **Site URL** to the address where you'll host the app (for example `https://airisk.smartiqrealty.com`). This is where confirmation links send you.
+## Changing content
 
-### 2. Connect the app
+Edit `tools/src/<unit>.py`, then `python3 tools/gen_unit.py <unit>`, `node tools/check_bank.js <unit>` and
+`node tools/update_shell.js` (which also bumps the offline cache version). See `tools/AUTHORING.md`.
 
-Open **Project Settings > API** in Supabase and copy:
-- **Project URL** → `supabaseUrl` in `js/config.js`
-- **anon public** key → `supabaseAnonKey` in `js/config.js`
+## Starting fresh
 
-The anon key is designed to be public. The privacy rules in `schema.sql` ensure only your
-signed-in account can read or write your rows. Never put the `service_role` key in the app.
-
-### 3. Deploy
-
-Upload the whole folder, unchanged in structure, to any static host — the same way as your
-other smartiqrealty.com tools. It must be served over **https** for offline support and
-home-screen install to work.
-
-### 4. First use
-
-1. Open the app on your personal laptop. Go to **Settings > Sync** and click **Create account**,
-   then sign in.
-2. Set your **program start date** in Settings.
-3. On your iPhone, open the same address in Safari, tap **Share > Add to Home Screen**, then
-   open it from the home screen and sign in with the same account.
-4. On your company laptop, open the address and try signing in. If the network blocks Supabase,
-   the sync chip will show an error; the app still works on that device but won't share data.
+The rebuild stores its data under new `v5:` record ids, so it starts fresh. Your v0.3 notes and reflections are
+still in Supabase and in any backup you downloaded; export a backup from the old version before switching if
+you want a copy.
 
 ## How sync works
 
@@ -68,34 +54,12 @@ home-screen install to work.
 ## Backup
 
 **Settings > Backup > Download backup** saves everything to a `.json` file. **Restore from file**
-merges a backup back in (newer entries win). Keep a backup after each week.
-
-## Updating the app later
-
-After you upload changed files, open `sw.js` and change `VERSION` (for example to `airisk-v2`)
-so devices pick up the new version. (This update already sets it to `airisk-v2`.) Devices update on the next open after that.
+merges a backup back in (newer entries win). Keep a backup after each unit.
 
 ## Quick Response Advisor (`advisor.html`)
 
-A separate one-screen page for in-the-moment questions: tap **Record**, ask, tap again to stop,
-and a short answer in the voice of an AI Governance & Risk Manager streams in. Typing works too.
-
-- **API key:** on first open, enter your Claude API key. It's saved only in that browser on that
-  device and sent only to Anthropic. It never syncs; enter it once per device. Remove it any time
-  from the gear icon.
-- **Model:** Claude Sonnet 5.5 by default; Claude Haiku 5.5 is faster. You can enter another model ID.
-- **History:** every answer is saved and syncs with your account. Search, edit, delete, tag to a
-  week or competency, or add an entry to the review queue.
-- **Voice** uses the browser's built-in speech recognition (Chrome, Edge, Safari on iPhone).
-  It needs the https site and microphone permission. If voice doesn't start from the home-screen
-  icon on iPhone, open the Advisor in Safari instead.
-- **iPhone icon:** open `https://<your site>/advisor.html` in Safari, then Share > Add to Home Screen.
-- **Standalone later:** `advisor.html` + `js/ai-provider.js` + `js/advisor.js` + the CSS files run
-  without the rest of the app (history then stays on the device). For a Copilot-approved model,
-  replace `js/ai-provider.js` only.
-
-## What's next
-
-- **Phase 2:** portfolio templates for Artifacts 1–6, AI dependency inventory, capstone workspace,
-  Word and Excel exports.
-- **Phase 3 (remaining):** guided learning assistant for readings, self-checks and teach-backs.
+A quick reference: tap **Record**, ask a general question, tap again to stop, and a short answer in the voice of an
+AI Governance & Risk Manager appears. Only general, non-confidential questions: no employer, customer or vendor
+details. Its use has been confirmed against the company's AI acceptable-use policy. Your Claude API key is saved
+only in that browser and sent only to Anthropic. History syncs; entries can be tagged to a unit or added to the
+review ladder as a flashcard.
