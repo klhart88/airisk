@@ -1,11 +1,8 @@
 /* Offline support: serve the app shell from cache, refresh it in the background.
    Bump VERSION whenever you deploy changed files. Supabase requests are never cached. */
-const VERSION = "airisk-v5";
+const VERSION = "airisk-2026-12-04a";
 const SHELL = [
-  "./", "index.html", "css/app.css", "js/config.js", "js/vendor/supabase.js",
-  "js/content.js", "js/learning.js", "js/store.js", "js/app.js", "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
-  "advisor.html", "advisor.webmanifest", "css/advisor.css", "js/ai-provider.js", "js/advisor.js"
+  "./", "index.html", "css/app.css", "js/config.js", "js/vendor/supabase.js", "js/core.js", "content/artifacts.js", "content/m01.js", "js/store.js", "js/engine.js", "js/exports.js", "js/app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "advisor.html", "advisor.webmanifest", "css/advisor.css", "js/ai-provider.js", "js/advisor.js"
 ];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
