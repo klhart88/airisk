@@ -282,9 +282,9 @@
     let h = `<section class="card"><div class="eyebrow">Artifact ${art.n} · ${esc(art.title)}</div><h3 style="margin-top:2px">${esc(p.title || "")}</h3>${p.intro ? `<p class="small">${esc(p.intro)}</p>` : ""}
       <details ${lv < 2 ? "open" : ""}><summary class="small">Field guide</summary><ul class="small">${cols.map(([k, l]) => `<li><b>${esc(l)}</b>${(p.guide || {})[k] ? ": " + esc(p.guide[k]) : ""}${lv >= 2 && (p.prompt || {})[k] ? `<br><i>Prompt:</i> ${esc(p.prompt[k])}` : ""}</li>`).join("")}</ul>${p.example ? `<p class="ex small">Worked example: ${esc(p.example)}</p>` : ""}</details>`;
     if (lv < 2) return h + `<div class="lockbox small">Reach L2 to start adding rows.</div></section>`;
-    h += `<p class="small muted">${p.scope === "all" ? `Complete every row (${mine.length}).` : `Add at least ${p.minRows || 1} row${(p.minRows || 1) === 1 ? "" : "s"} (${mine.length} so far).`}</p><div class="tablewrap"><table class="rowtbl"><thead><tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${p.scope === "all" ? "<th>From</th>" : "<th></th>"}</tr></thead><tbody>`;
+    h += `<p class="small muted">${p.scope === "all" ? `Complete every row (${mine.length}).${p.add ? " Add rows where needed." : ""}` : `Add at least ${p.minRows || 1} row${(p.minRows || 1) === 1 ? "" : "s"} (${mine.length} so far).`}</p><div class="tablewrap"><table class="rowtbl"><thead><tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${p.scope === "all" ? "<th>From</th>" : "<th></th>"}</tr></thead><tbody>`;
     mine.forEach(r => { h += `<tr>${cols.map(([k]) => `<td><textarea data-act="cell" data-a="${p.art}" data-r="${r.id}" data-k="${k}">${esc(r[k] || "")}</textarea></td>`).join("")}<td>${p.scope === "all" ? esc((P.units.find(x => x.id === r.unit) || {}).code || "") : `<button class="link small" data-act="rowdel" data-a="${p.art}" data-r="${r.id}">Remove</button>`}</td></tr>`; });
-    h += `</tbody></table></div>${p.scope === "all" ? "" : `<button class="btn small" data-act="rowadd" data-a="${p.art}" data-u="${u.id}">+ Add a row</button>`}</section>`;
+    h += `</tbody></table></div>${p.scope === "all" && !p.add ? "" : `<button class="btn small" data-act="rowadd" data-a="${p.art}" data-u="${u.id}">+ Add a row</button>`}</section>`;
     return h;
   }
 
