@@ -9,7 +9,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const SYSTEM = [
-    "You are an experienced AI Governance & Risk Manager at a large enterprise. A colleague, often a fraud or risk leader, has just asked the user a question in conversation. The user needs a short answer they can say aloud right now.",
+    "You are an experienced AI Governance & Risk Manager at a large enterprise. A colleague, often a business or risk leader, has just asked the user a question in conversation. The user needs a short answer they can say aloud right now.",
     "",
     "How to answer:",
     "- 2 to 4 sentences, roughly 45 to 80 words: about 20 seconds when spoken. Plain conversational English, first person as the advisor.",
@@ -22,7 +22,7 @@
     "",
     "Perspective you hold (use only when relevant):",
     "- AI-enabled applications are assessed on four layers: the application and its AI capability; the model provider and dependencies; data grounding and retrieval; integrations, MCP servers and tool access.",
-    "- Approving an application is not approving its AI. A vendor app can embed a model provider outside the company's approved AI environment, such as its Copilot ecosystem.",
+    "- Approving an application is not approving its AI. A vendor app can embed a model provider outside the company's approved AI environment, such as the company's approved AI platform.",
     "- Model provider status: approved provider means standard review; a new provider needs a provider assessment or exception; an undisclosed or uncontrolled provider means withholding approval until there is transparency and adequate controls.",
     "- A new AI feature, a new integration or MCP connection, a model or provider change, or a vendor acquisition should trigger reassessment.",
     "- Key vendor questions: which models, hosted where, what data is sent, retention, training use, sub-processors, and notice of model changes."
@@ -166,12 +166,6 @@
 
   /* ---------- history ---------- */
   let search = "", editing = null;
-  function currentWeek() {
-    const st = window.Store ? (window.Store.get("settings:main", {}) || {}).startDate : null;
-    if (!st) return 1;
-    const days = Math.floor((Date.now() - new Date(st + "T00:00:00").getTime()) / 86400000);
-    return Math.min(8, Math.max(1, Math.floor(days / 7) + 1));
-  }
   function ymd(d) { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
 
   function renderHistory() {
@@ -179,7 +173,8 @@
     const items = Records.list()
       .filter(r => !term || (r.q + " " + r.a).toLowerCase().includes(term))
       .sort((a, b) => (b.at || "").localeCompare(a.at || ""));
-    const weekOpts = sel => `<option value="">Week…</option>` + (P ? P.weeks.map(w => `<option value="${w.n}" ${+sel === w.n ? "selected" : ""}>Week ${w.n}</option>`).join("") : "");
+    const unitOpts = sel => `<option value="">Unit…</option>` + (P ? P.units.map(u => `<option value="${u.id}" ${sel === u.id ? "selected" : ""}>${u.code} ${esc(u.title)}</option>`).join("") : "");
+    const unitCode = id => { const u = P && P.units.find(x => x.id === id); return u ? u.code : ""; };
     const compOpts = sel => `<option value="">Competency…</option>` + (P ? P.competencies.map(c => `<option value="${c.id}" ${sel === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("") : "");
     $("#qra-main").innerHTML = `
       <input id="qra-search" type="search" placeholder="Search questions and answers" value="${esc(search)}">
@@ -191,11 +186,11 @@
           <div class="row gap"><button class="btn primary small" data-act="save">Save</button><button class="btn small" data-act="cancel">Cancel</button></div>
         </div>` : `
         <details class="card qra-item" data-id="${esc(r.id)}">
-          <summary><span class="qra-item-q">${esc(r.q)}</span><span class="muted small">${new Date(r.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${r.tag && r.tag.week ? " · Week " + r.tag.week : ""}</span></summary>
+          <summary><span class="qra-item-q">${esc(r.q)}</span><span class="muted small">${new Date(r.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${r.tag && r.tag.unit ? " · " + unitCode(r.tag.unit) : ""}</span></summary>
           <p>${esc(r.a)}</p>
-          ${P ? `<div class="row gap qra-tags"><select data-tag="week">${weekOpts(r.tag && r.tag.week)}</select><select data-tag="cid">${compOpts(r.tag && r.tag.cid)}</select></div>` : ""}
+          ${P ? `<div class="row gap qra-tags"><select data-tag="unit">${unitOpts(r.tag && r.tag.unit)}</select><select data-tag="cid">${compOpts(r.tag && r.tag.cid)}</select></div>` : ""}
           <div class="row gap">
-            ${window.Store ? `<button class="btn small" data-act="review" ${r.reviewed ? "disabled" : ""}>${r.reviewed ? "In review queue" : "Add to review queue"}</button>` : ""}
+            ${window.Store ? `<button class="btn small" data-act="review" ${r.reviewed ? "disabled" : ""}>${r.reviewed ? "On the review ladder" : "Add to review"}</button>` : ""}
             <button class="btn small" data-act="edit">Edit</button>
             <button class="btn small" data-act="del">Delete</button>
           </div>
@@ -214,8 +209,9 @@
         const d = $(`[data-id="${CSS.escape(id)}"]`); if (d) d.open = true;
       } else if (act === "del") { if (confirm("Delete this saved question?")) { Records.remove(id); renderHistory(); } }
       else if (act === "review") {
-        const due = new Date(); due.setDate(due.getDate() + 7);
-        window.Store.set("review:" + id.replace(":", "-"), { prompt: r.q, answer: r.a, week: (r.tag && +r.tag.week) || currentWeek(), source: "Advisor", due: ymd(due), count: 0, created: ymd(new Date()), status: "open" });
+        // A flashcard on the v0.5 review ladder: the question on the front, the answer on the back.
+        const due = new Date(); due.setDate(due.getDate() + 1);
+        window.Store.set("v5:rv:qra-" + id.replace(/[^a-z0-9]/gi, ""), { kind: "term", unit: (r.tag && r.tag.unit) || "", term: r.q, def: r.a, source: "Advisor", ladder: "guess", step: 0, due: ymd(due), retired: false, created: ymd(new Date()) });
         Records.set(id, Object.assign({}, r, { reviewed: true }));
         renderHistory(); const d = $(`[data-id="${CSS.escape(id)}"]`); if (d) d.open = true;
       }

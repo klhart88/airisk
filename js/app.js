@@ -1,520 +1,477 @@
-/* AI Risk Competency Program — Phase 1 app (learning tracker). */
+/* AI Risk app, V1 (plan v0.5). Screens and events. The learning logic lives in js/engine.js. */
 (function () {
-  const P = window.PROGRAM;
-  const S = window.Store;
+  const P = window.PROGRAM, S = window.Store, C = window.UNIT_CONTENT, A = window.ARTIFACTS;
+  const E = window.EngineLib.make(S, P, C, window.READINESS);
+  window.Engine = E;
   const $ = (sel, el) => (el || document).querySelector(sel);
-  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
   const view = () => $("#view");
+  const LV = P.levels;
 
   /* ---------- helpers ---------- */
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-  function today() { const d = new Date(); return ymd(d); }
-  function ymd(d) { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
-  function addDays(dateStr, n) { const d = new Date(dateStr + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); }
-  function fmtDate(s) { if (!s) return ""; const d = new Date(s.length === 10 ? s + "T12:00:00" : s); return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
-  function ago(s) {
-    if (!s) return "never";
-    const m = Math.round((Date.now() - new Date(s).getTime()) / 60000);
-    if (m < 1) return "just now"; if (m < 60) return m + " min ago";
-    const h = Math.round(m / 60); if (h < 24) return h + " h ago";
-    return fmtDate(s);
-  }
-  function link(r) {
-    if (r.ref) return `<a href="#/ref/${esc(r.ref)}">${esc(r.t)}</a>`;
-    return r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>` : esc(r.t);
-  }
-  /* Minimal markdown: ##/### headings, paragraphs, - bullets, 1. lists (4-space nesting), tables, **bold** */
-  function md(src) {
-    const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-    const lines = String(src || "").replace(/^\n+/, "").split("\n");
-    let html = "", i = 0;
-    const isList = l => /^\s*(- |\d+\. )/.test(l);
-    while (i < lines.length) {
-      const l = lines[i];
-      if (!l.trim()) { i++; continue; }
-      if (l.startsWith("### ")) { html += `<h3>${inline(l.slice(4))}</h3>`; i++; continue; }
-      if (l.startsWith("## ")) { html += `<h2>${inline(l.slice(3))}</h2>`; i++; continue; }
-      if (l.startsWith("|")) {
-        const rows = []; while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
-        const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
-        const body = rows.filter((r, k) => !(k === 1 && /^\|[\s:|-]+\|$/.test(r.trim())));
-        html += `<div class="tablewrap"><table class="${cells(body[0]).length >= 4 ? "wide" : ""}"><thead><tr>${cells(body[0]).map(c => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.slice(1).map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-        continue;
-      }
-      if (isList(l)) {
-        const block = []; while (i < lines.length && isList(lines[i])) block.push(lines[i++]);
-        const build = items => {
-          const ordered = /^\d+\. /.test(items[0].trim());
-          let out = ordered ? "<ol>" : "<ul>", k = 0;
-          while (k < items.length) {
-            const text = items[k].trim().replace(/^(- |\d+\. )/, ""); k++;
-            const kids = []; while (k < items.length && /^\s{4,}/.test(items[k])) kids.push(items[k++].replace(/^\s{4}/, ""));
-            out += `<li>${inline(text)}${kids.length ? build(kids) : ""}</li>`;
-          }
-          return out + (ordered ? "</ol>" : "</ul>");
-        };
-        html += build(block); continue;
-      }
-      const para = []; while (i < lines.length && lines[i].trim() && !/^(#{2,3} |\|)/.test(lines[i]) && !isList(lines[i])) para.push(lines[i++]);
-      html += `<p>${inline(para.join(" "))}</p>`;
-    }
-    return html;
-  }
-  function slug(s) { return s.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 40); }
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtDate = s => { if (!s) return ""; const d = new Date(s.length === 10 ? s + "T12:00:00" : s); return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
+  function ago(s) { if (!s) return "never"; const m = Math.round((Date.now() - new Date(s).getTime()) / 60000); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); if (h < 24) return h + " h ago"; return fmtDate(s); }
+  const pct = x => x == null ? "—" : Math.round(x * 100) + "%";
+  function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1800); }
+  const lvMini = n => `<span class="lvmini" aria-label="Level ${n}">${[1, 2, 3].map(L => `<i class="${n >= L ? "on" : ""}"></i>`).join("")}</span>`;
+  const unitsInPart = pid => P.units.filter(u => u.part === pid);
+  const partOf = uid => P.parts.find(p => p.id === P.units.find(u => u.id === uid).part);
+  const isPartEnd = uid => P.parts.some(p => p.end === uid);
+  const hasContent = uid => !!C[uid];
+  const currentUnit = () => P.units.find(u => hasContent(u.id) && !E.unitComplete(u.id)) || P.units.find(u => !E.unitComplete(u.id)) || P.units[P.units.length - 1];
+  const settings = () => S.get("v5:settings", {}) || {};
 
-  /* ---------- data accessors ---------- */
-  const settings = () => S.get("settings:main", {});
-  const weekData = n => S.get("week:" + n, {});
-  const saveWeek = (n, patch) => S.update("week:" + n, patch);
+  /* ---------- UI state that is not saved ---------- */
+  const UI = { tab: {}, pend: {}, showDone: {}, scStep: {}, scPick: {}, scAct: {}, flagOpen: null, flagDraft: "", revShow: {}, rdPend: {}, art: null, invQ: "" };
 
-  function currentWeek() {
-    const st = settings().startDate;
-    if (!st) return 1;
-    const days = Math.floor((new Date(today() + "T12:00:00") - new Date(st + "T12:00:00")) / 86400000);
-    return Math.min(8, Math.max(1, Math.floor(days / 7) + 1));
-  }
-
-  function checklist(w) {
-    const d = weekData(w.n);
-    const obj = d.objectives || [];
-    const res = (d.sc && d.sc.results) || {};
-    const r = d.reflection || {};
-    return [
-      { k: "objectives", label: "Learning objectives met", done: w.objectives.every((_, i) => obj[i]) },
-      { k: "selfcheck", label: "Self-check completed", done: w.selfCheck.every((_, i) => res[i]) },
-      { k: "prompt", label: w.prompt.type === "teachback" ? "Teach-back " + w.prompt.n + " written" : "“Explain it” answered", done: !!(d.prompt && d.prompt.trim()) },
-      { k: "artifact", label: "Portfolio artifact drafted or updated", done: !!d.artifact, manual: true },
-      { k: "reflection", label: "Reflection log entry written", done: !!(r.clicked && r.unclear && r.applies) },
-      { k: "rating", label: "Competency self-rating updated", done: !!d.rating, manual: true }
-    ];
-  }
-  function weekProgress(w) { const c = checklist(w); return { done: c.filter(x => x.done).length, total: c.length }; }
-
-  function reviewItems() { return S.list("review:").map(r => Object.assign({ id: r.id }, r.data)); }
-  function dueReviews() { const t = today(); return reviewItems().filter(r => r.status !== "done" && r.due <= t); }
-
-  function ratings() {
-    return S.list("rating:").map(r => Object.assign({ id: r.id }, r.data)).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  }
-  function latestRating(cid) { return ratings().find(r => r.cid === cid) || null; }
-
-  /* ---------- shell ---------- */
+  /* ---------- navigation ---------- */
   const NAV = [
     { r: "", label: "Home", icon: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
-    { r: "roadmap", label: "Roadmap", icon: "M4 5h16M4 12h16M4 19h10" },
+    { r: "units", label: "Units", icon: "M4 5h16M4 12h16M4 19h10" },
     { r: "review", label: "Review", icon: "M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" },
-    { r: "competency", label: "Competency", icon: "M5 20V10M12 20V4M19 20v-7" },
+    { r: "portfolio", label: "Portfolio", icon: "M4 7h16v12H4zM9 7V5h6v2" },
+    { r: "ready", label: "Readiness", icon: "M5 20V10M12 20V4M19 20v-7" },
     { href: "advisor.html", label: "Advisor", icon: "M4 5h16v11H9l-5 4z" },
-    { r: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" }
+    { r: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" }
   ];
-  function route() { const h = location.hash.replace(/^#\/?/, ""); return h.split("/"); }
-
+  const route = () => location.hash.replace(/^#\/?/, "").split("/");
   function renderNav() {
-    const cur = route()[0] === "week" || route()[0] === "ref" ? "roadmap" : route()[0];
-    const due = dueReviews().length;
-    $("#nav").innerHTML = NAV.map(n => `
-      <a href="${n.href || "#/" + n.r}" class="${!n.href && cur === n.r ? "active" : ""}" aria-label="${n.label}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${n.icon}"/></svg>
-        <span>${n.label}</span>${n.r === "review" && due ? `<b class="badge">${due}</b>` : ""}
-      </a>`).join("");
+    const r0 = route()[0], cur = r0 === "u" ? "units" : r0 === "art" || r0 === "inventory" ? "portfolio" : r0 === "set" ? "ready" : r0 === "levels" ? "units" : r0;
+    const due = E.dueReviews().length;
+    $("#nav").innerHTML = NAV.map(n => `<a href="${n.href || "#/" + n.r}" class="${!n.href && cur === n.r ? "active" : ""}" aria-label="${n.label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${n.icon}"/></svg><span>${n.label}</span>${n.r === "review" && due ? `<b class="badge">${due}</b>` : ""}</a>`).join("");
     renderSyncChip();
   }
   function renderSyncChip() {
-    const st = S.status();
-    let txt, cls;
-    if (!st.configured) { txt = "Local only"; cls = "muted"; }
-    else if (!st.signedIn) { txt = "Not signed in"; cls = "warn"; }
-    else if (!st.online) { txt = "Offline"; cls = "warn"; }
-    else if (st.syncing) { txt = "Syncing…"; cls = "muted"; }
-    else if (st.lastError) { txt = "Sync error"; cls = "bad"; }
-    else { txt = "Synced " + ago(st.lastSync); cls = "ok"; }
+    const st = S.status(); let txt, cls;
+    if (!st.configured) { txt = "Local only"; cls = "muted"; } else if (!st.signedIn) { txt = "Not signed in"; cls = "warn"; }
+    else if (!st.online) { txt = "Offline"; cls = "warn"; } else if (st.syncing) { txt = "Syncing…"; cls = "muted"; }
+    else if (st.lastError) { txt = "Sync error"; cls = "bad"; } else { txt = "Synced " + ago(st.lastSync); cls = "ok"; }
     $("#sync").innerHTML = `<a href="#/settings" class="chip ${cls}">${esc(txt)}</a>`;
   }
-
-  function render() {
-    const [r, a] = route();
-    window.scrollTo(0, 0);
-    if (r === "roadmap") renderRoadmap();
-    else if (r === "week") renderWeek(parseInt(a, 10) || 1);
-    else if (r === "ref") renderRef(a);
-    else if (r === "review") renderReview();
-    else if (r === "competency") renderCompetency();
-    else if (r === "settings") renderSettings();
-    else renderHome();
+  function render(keepY) {
+    const y = window.scrollY, [r, a, b] = route();
+    view().classList.toggle("wide", r === "u" || r === "art" || r === "inventory");
+    if (r === "units") renderUnits(); else if (r === "u") renderUnit(a, b); else if (r === "review") renderReview();
+    else if (r === "levels") renderLevels(); else if (r === "portfolio") renderPortfolio(); else if (r === "art") renderArtifact(a, b);
+    else if (r === "inventory") renderInventory(); else if (r === "ready") renderReady(); else if (r === "set") renderSet(a);
+    else if (r === "settings") renderSettings(); else renderHome();
     renderNav();
+    window.scrollTo(0, keepY ? y : 0);
   }
+  const rerender = () => render(true);
 
   /* ---------- Home ---------- */
   function renderHome() {
-    const cw = currentWeek();
-    const w = P.weeks[cw - 1];
-    const pr = weekProgress(w);
-    const due = dueReviews().length;
-    const st = settings();
-    const weeksDone = P.weeks.filter(x => { const p = weekProgress(x); return p.done === p.total; }).length;
+    const cu = currentUnit(), due = E.dueReviews(), mis = E.misconceptions(), out = E.outcomes(), rd = E.readiness();
     view().innerHTML = `
-      <h1>${esc(P.title)}</h1>
-      ${st.startDate ? "" : `<div class="notice">Set your program start date in <a href="#/settings">Settings</a> so the app can track your current week.</div>`}
-      <section class="card hero">
-        <div class="eyebrow">This week · Week ${w.n} of 8</div>
-        <h2>${esc(w.title)}</h2>
-        <p>${esc(w.focus)}</p>
-        ${bar(pr.done, pr.total)}
-        <div class="row"><span class="muted">${pr.done} of ${pr.total} checklist items</span>
-        <a class="btn primary" href="#/week/${w.n}">Open week ${w.n}</a></div>
+      <div class="eyebrow">${esc(P.title)}</div><h1>Welcome back</h1>
+      <section class="card hero"><div class="eyebrow">Current unit · Part ${cu.part}</div><h2>${esc(cu.code)} ${esc(cu.title)}</h2>
+        ${hasContent(cu.id) ? `<p class="muted small">Level ${E.level(cu.id)} of 3 · Build step ${E.buildDone(cu.id) ? "done" : "not done yet"}</p><a class="btn primary" href="#/u/${cu.id}">Open ${esc(cu.code)}</a>` : `<p class="muted small">This unit's content is still being written.</p>`}
       </section>
-      <div class="grid2">
-        <section class="card">
-          <h3>Review queue</h3>
-          <p class="big">${due}</p><p class="muted">${due === 1 ? "item" : "items"} due today</p>
-          <a class="btn" href="#/review">Go to review</a>
-        </section>
-        <section class="card">
-          <h3>Program progress</h3>
-          <div class="weekdots">${P.weeks.map(x => { const p = weekProgress(x); const c = p.done === p.total ? "done" : p.done ? "part" : ""; return `<a href="#/week/${x.n}" class="${c} ${x.n === cw ? "cur" : ""}" title="Week ${x.n}: ${p.done}/${p.total}">${x.n}</a>`; }).join("")}</div>
-          <p class="muted">${weeksDone} of 8 weeks complete</p>
-        </section>
-      </div>
-      <section class="card">
-        <h3>Competency snapshot</h3>
-        ${P.competencies.map(c => { const l = latestRating(c.id); return `<div class="comp-row"><span>${esc(c.name)}</span><span class="levels">${levelPips(l ? l.rating : 0, c.target)}</span></div>`; }).join("")}
-        <a class="btn" href="#/competency">Update ratings</a>
-      </section>
-      <section class="card">
-        <h3>This week's sessions</h3>
-        <ol class="sessions">${P.sessions.map(s => `<li><b>${s.n} — ${s.name}</b> <span class="muted">(${s.time})</span><br>${esc(s.what)}</li>`).join("")}</ol>
-      </section>`;
-  }
-  function bar(done, total) { const p = total ? Math.round(100 * done / total) : 0; return `<div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`; }
-  function levelPips(r, target) {
-    const t = parseInt(target, 10);
-    let h = "";
-    for (let i = 1; i <= 5; i++) h += `<i class="pip ${i <= r ? "on" : ""} ${i === t ? "tgt" : ""}" title="${i === t ? "Target" : ""}"></i>`;
-    return h + `<small>${r ? r : "–"}/${esc(target)}</small>`;
+      ${mis.length ? `<section class="card"><h2>Misconceptions to clear (${mis.length})</h2><p class="small muted">You answered these wrong while sure. Each needs two correct answers in a row before it joins the review ladder.</p><a class="btn small" href="#/review">Clear them in Review</a></section>` : ""}
+      <section class="card"><h2>Due for review</h2>${due.length ? `<p>${due.length} item${due.length === 1 ? "" : "s"} due today.</p><a class="btn small" href="#/review">Start review</a>` : `<p class="muted small">Nothing due today.</p>`}</section>
+      <section class="card"><h2>Level by unit</h2>${P.parts.map(p => `<h4>Part ${p.id} · ${esc(p.name)}</h4>${unitsInPart(p.id).map(u => `<a class="unitrow" href="#/u/${u.id}"><span><b>${u.code}</b> ${esc(u.title)}</span><span>${hasContent(u.id) ? lvMini(E.level(u.id)) : `<span class="muted small">coming</span>`}</span></a>`).join("")}`).join("")}
+        <p class="small"><a href="#/levels">Levels and competencies</a></p></section>
+      <section class="card"><h2>Program completion</h2>
+        <ul class="small">
+          <li>${out.o1 ? "✓" : "○"} <b>Leadership readiness:</b> M14b executive summary self-checked, and the L3 ending reached in every scene (${out.scenesL3} of ${out.total}).</li>
+          <li>${out.o2 ? "✓" : "○"} <b>Six artifacts</b> self-checked complete for DocAssist (M14a and M14b).</li>
+          <li>${out.o3 ? "✓" : "○"} <b>AIGP readiness:</b> every unit at L3 (${out.unitsL3} of ${out.total}), and 75% in every domain and overall across two practice sets (overall ${pct(rd.overall)}).</li>
+        </ul></section>`;
   }
 
-  /* ---------- Roadmap ---------- */
-  function renderRoadmap() {
-    const cw = currentWeek();
-    view().innerHTML = `
-      <h1>Roadmap</h1>
-      <p class="muted">Eight weeks, 3–4 hours each. Understanding comes first; the portfolio proves it.</p>
-      <a class="card" href="#/ref"><div class="eyebrow">Reference</div><h3>Reference readings</h3><p class="muted small">Model, LLM and MCP server · Providers, models and hidden AI dependencies · Assessment toolkit</p></a>
-      ${P.weeks.map(w => { const p = weekProgress(w); return `
-        <a class="card weekcard ${w.n === cw ? "current" : ""}" href="#/week/${w.n}">
-          <div class="row"><span class="eyebrow">Week ${w.n}${w.n === cw ? " · this week" : ""}</span><span class="muted">${p.done}/${p.total}</span></div>
-          <h3>${esc(w.title)}</h3>
-          <p class="muted small">${esc(w.deliverable)}</p>
-          ${bar(p.done, p.total)}
-        </a>`; }).join("")}`;
+  /* ---------- Units and levels ---------- */
+  function renderUnits() {
+    view().innerHTML = `<h1>Units</h1><p class="muted small">16 units in five Parts. A unit is complete when its quiz shows L3 and its Build step is self-checked. Each Part ends with a leadership brief.</p>
+      ${P.parts.map(p => `<section class="card"><div class="eyebrow">Part ${p.id} · lowest level ${E.partLevel(p.id)}</div><h2>${esc(p.name)}</h2>${unitsInPart(p.id).map(u => `<a class="unitrow" href="#/u/${u.id}"><span><b>${u.code}</b> ${esc(u.title)}<br><span class="small muted">BoK ${u.bok.join(", ")}${u.concerns.length ? " · " + u.concerns.join(", ") : ""}</span></span><span>${hasContent(u.id) ? `${lvMini(E.level(u.id))} ${E.unitComplete(u.id) ? `<span class="tag l3">Done</span>` : ""}` : `<span class="muted small">coming</span>`}</span></a>`).join("")}</section>`).join("")}
+      <p><a class="btn small" href="#/levels">Levels and competencies</a></p>`;
+  }
+  function renderLevels() {
+    const st = settings(), self = st.self || {};
+    view().innerHTML = `<h1>Levels and competencies</h1><p class="muted small">Levels are earned in each unit's quiz. The optional self-rating sits beside each one so you can see where confidence and evidence differ.</p>
+      <section class="card"><h2>By unit</h2><div class="tablewrap"><table class="wide"><thead><tr><th>Unit</th><th>Earned</th><th>Self-rating</th></tr></thead><tbody>
+      ${P.units.map(u => `<tr><td><a href="#/u/${u.id}">${u.code}</a> ${esc(u.title)}</td><td>${hasContent(u.id) ? `L${E.level(u.id)}` : "—"}</td><td><select data-act="selfrate" data-u="${u.id}"><option value="">—</option>${[0, 1, 2, 3].map(L => `<option value="${L}" ${String(self[u.id]) === String(L) ? "selected" : ""}>L${L}</option>`).join("")}</select></td></tr>`).join("")}
+      </tbody></table></div></section>
+      <section class="card"><h2>By competency</h2><p class="small muted">A competency's level is the lowest level among its units.</p><div class="tablewrap"><table class="wide"><thead><tr><th>Competency</th><th>Units</th><th>Level</th><th>Evidence</th></tr></thead><tbody>
+      ${P.competencies.map(c => `<tr><td>${esc(c.name)}</td><td>${c.units.map(id => P.units.find(u => u.id === id).code).join(", ")}</td><td>L${Math.min.apply(null, c.units.map(E.level))}</td><td>${esc(c.art)}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
   }
 
-  /* ---------- Reference ---------- */
-  function renderRef(id) {
-    const R = (window.LEARNING && window.LEARNING.references) || {};
-    const doc = R[id];
-    if (!doc) {
-      view().innerHTML = `<h1>Reference</h1><p class="muted">Readings adapted from the program's research, used alongside the weekly core readings.</p>
-        ${Object.entries(R).map(([k, d]) => `<a class="card" href="#/ref/${k}"><h3>${esc(d.title)}</h3><p class="muted small">${esc(d.source)}</p></a>`).join("")}`;
-      return;
+  /* ---------- Unit player ---------- */
+  function renderUnit(id, tab) {
+    const u = E.unit(id); if (!u) return renderUnits();
+    if (!hasContent(id)) { view().innerHTML = `<p><a href="#/units">← Units</a></p><h1>${u.code} ${esc(u.title)}</h1><div class="lockbox">This unit's content is still being written. It arrives Part by Part.</div>`; return; }
+    tab = tab || UI.tab[id] || "learn"; UI.tab[id] = tab;
+    const lv = E.level(id), i = P.units.findIndex(x => x.id === id), prev = P.units[i - 1], next = P.units[i + 1];
+    let h = `<p class="crumbs"><a href="#/units">Units</a> · Part ${u.part} · ${esc(partOf(id).name)}</p>
+      <div class="row gap"><span class="tag">${u.code}</span>${u.bok.map(b => `<span class="tag">BoK ${b}</span>`).join("")}${u.concerns.map(c => `<span class="tag" title="${esc(P.concerns[c])}">${c}</span>`).join("")}</div>
+      <h1>${esc(u.title)}</h1><p class="lead">${esc(u.focus || "")}</p>
+      <section class="card"><div class="eyebrow">By the end you can</div><ol class="small">${(u.objectives || []).map(o => `<li>${esc(o)}</li>`).join("")}</ol>${checklistHTML(id)}</section>
+      <nav class="tabs" role="tablist">${[["learn", "1 Learn"], ["practice", `2 Practice · L${lv}`], ["build", "3 Build"]].map(([k, l]) => `<a role="tab" href="#/u/${id}/${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</nav>`;
+    if (tab === "learn") h += learnHTML(u); else if (tab === "practice") h += practiceHTML(u); else h += buildHTML(u);
+    h += `<div class="row gap" style="justify-content:space-between;margin-top:16px">${prev ? `<a class="btn small" href="#/u/${prev.id}">← ${prev.code}</a>` : "<span></span>"}${next ? `<a class="btn small" href="#/u/${next.id}">${next.code} →</a>` : ""}</div>`;
+    view().innerHTML = h;
+  }
+  function checklistHTML(id) {
+    const r = (S.get("v5:reflect:" + id, {}) || {}).text, brief = isPartEnd(id) ? (S.get("v5:brief:" + partOf(id).id, {}) || {}).text : null;
+    const items = [[E.level(id) >= 3, "Quiz at L3"], [E.sceneSeen(id).size > 0, "Scene played"], [E.sceneL3(id), "Scene L3 ending reached"], [E.buildDone(id), "Build step self-checked at L3"], [!!(r && r.trim()), "Reflection line written"]];
+    if (isPartEnd(id)) items.push([!!(brief && brief.trim()), `Part ${partOf(id).id} leadership brief written`]);
+    return `<div class="eyebrow" style="margin-top:10px">Unit checklist</div><ul class="checks small">${items.map(([ok, t]) => `<li>${ok ? "✓" : "○"} ${t}</li>`).join("")}</ul>`;
+  }
+
+  /* Learn: due review, primer, scene, go deeper */
+  function learnHTML(u) {
+    const due = E.dueReviews().length;
+    let h = due ? `<div class="notice small">${due} review item${due === 1 ? "" : "s"} due. <a href="#/review">Do a light review first</a> (a few minutes).</div>` : "";
+    h += `<section class="card" id="primer"><div class="eyebrow">Primer</div>${u.verified ? `<div class="notice small">${esc(u.verified)}</div>` : ""}${(u.primer || []).map((s, si) => `<div class="sec" id="sec-${si}"><h2>${esc(s.h)}</h2><div class="prose">${s.body}</div></div>`).join("")}</section>`;
+    h += sceneHTML(u);
+    if ((u.refs || []).length) h += `<section class="card"><h3>Go deeper (optional)</h3><ul class="small">${u.refs.map(r => `<li>${r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>` : esc(r.t)}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ""}</li>`).join("")}</ul><p class="small muted">Recheck links and versions at the start of each unit.</p></section>`;
+    h += `<p><a class="btn primary" href="#/u/${u.id}/practice">Next: Practice →</a></p>`;
+    return h;
+  }
+
+  /* ---------- Scenes (AI Fluency v2 template) ---------- */
+  const PERSON = tone => `<svg viewBox="0 0 64 64" aria-hidden="true" class="sc-fig ${tone}"><circle cx="32" cy="22" r="12"/><path d="M10 60c0-13 10-21 22-21s22 8 22 21z"/></svg>`;
+  const pauseIdx = sc => sc.beats.findIndex(x => x.pause);
+  function scenePath(sc, pick) { const pi = pauseIdx(sc), opts = sc.beats[pi].options, opt = opts.find(o => o.lv === pick); const branch = opt ? opt.branch : opts[opts.length - 1].branch; return sc.beats.slice(0, pi + 1).concat(branch, sc.beats.filter(b => b.end)); }
+  const actState = (id, aid) => (UI.scAct[id] || {})[aid];
+  function sceneScreen(u, path, step) {
+    const id = u.id, sc = u.scene; let scr = null, lastQ = null, lastA = null;
+    for (let i = 0; i <= step; i++) {
+      const b = path[i]; if (b.screen) scr = b.screen;
+      if (b.action) { const act = b.action, st = actState(id, act.aid), done = st === "done" || i < step;
+        if (act.note) scr = done ? { doc: act.a } : st === "typing" ? { doc: null } : { empty: true, tap: act };
+        else scr = done ? { q: act.q, a: act.a } : st === "typing" ? { q: act.q, typing: true } : { empty: true, tap: act };
+        if (done && !act.note) { lastQ = act.q; lastA = act.a; } }
     }
-    const usedIn = P.weeks.filter(w => ["core", "against", "extension"].some(g => (w.readings[g] || []).some(r => r.ref === id))).map(w => w.n);
-    view().innerHTML = `
-      <div class="crumbs"><a href="#/ref">Reference</a> › ${esc(doc.title)}</div>
-      <article class="card reading"><h1>${esc(doc.title)}</h1><p class="muted small">${esc(doc.source)}</p>${md(doc.body)}</article>
-      <div class="row gap">${usedIn.map(n => `<a class="btn small" href="#/week/${n}">Back to Week ${n}</a>`).join("")}</div>`;
+    if (!scr) scr = { idle: true };
+    const tapBtn = t => `<button class="btn primary sc-tap pulse" data-act="scact" data-u="${id}" data-aid="${t.aid}">${esc(t.label)}${t.q ? `<small>“${esc(t.q)}”</small>` : ""}</button>`;
+    let body;
+    if (scr.idle) body = `<div class="sc-idle">${esc(sc.idle || sc.product)}</div>`;
+    else if (scr.empty) body = `<div class="sc-idle">${esc(sc.idle || sc.product)}</div>${tapBtn(scr.tap)}`;
+    else if ("doc" in scr) body = scr.doc == null ? `<div class="sc-doc sc-typing"><i></i><i></i><i></i></div>` : `<div class="sc-doc">${esc(scr.doc)}</div>`;
+    else body = `<div class="sc-msg user">${esc(scr.q)}</div>${scr.typing ? `<div class="sc-msg bot sc-typing"><i></i><i></i><i></i></div>` : `<div class="sc-msg bot">${esc(scr.a)}</div>`}`;
+    return `<div class="sc-screen"><div class="sc-bar"><i></i><i></i><i></i><span>${esc(sc.product)}</span></div><div class="sc-body">${body}</div></div>`;
+  }
+  function sceneHTML(u) {
+    const sc = u.scene; if (!sc) return "";
+    const id = u.id, pick = UI.scPick[id], path = scenePath(sc, pick), n = path.length, step = Math.min(UI.scStep[id] || 0, n - 1), b = path[step];
+    const blockedPick = b.pause && pick == null, blockedAct = b.action && actState(id, b.action.aid) !== "done";
+    let speaker = b.who, line = b.say || b.think || "", kind = b.think ? "think" : "say";
+    if (b.pause && pick != null) { speaker = "you"; line = sc.beats[pauseIdx(sc)].options.find(o => o.lv === pick).q; kind = "say"; }
+    let h = `<section class="card scene" id="scene" tabindex="0" aria-label="In practice scene: ${esc(sc.title)}"><div class="row" style="justify-content:space-between"><div><div class="eyebrow">In practice · DocAssist</div><h3 style="margin:2px 0 0">${esc(sc.title)}</h3></div><span class="small muted">${step + 1} / ${n}</span></div>`;
+    if (b.intro) {
+      h += `<div class="sc-introcard"><div class="eyebrow">Setting the scene</div><p class="sc-take">${esc(sc.intro)}</p><div class="sc-introcast">${sc.cast.map(p => `<div class="sc-person on">${PERSON(p.tone)}<div class="sc-name"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></div></div>`).join("")}</div><p class="small muted">Use <b>Next</b> to move on. When ${esc(sc.product)} needs you, a button pulses inside its window.</p></div>`;
+    } else if (b.end) {
+      const opt = pick != null ? sc.beats[pauseIdx(sc)].options.find(o => o.lv === pick) : null, seen = E.sceneSeen(id);
+      h += `<div class="sc-end">${opt ? `<div class="eyebrow">What your question led to</div><p class="sc-outcome lv${pick}">${esc(opt.outcome)}</p>` : ""}<div class="eyebrow" style="margin-top:10px">The takeaway</div><p class="sc-take">${esc(b.takeaway)}</p><div class="row gap">${(b.terms || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+        <p class="small"><span class="muted">Endings you've seen:</span> ${[1, 2, 3].map(L => `<span class="tag ${seen.has(L) ? "on" : ""}">${seen.has(L) ? "✓ " : ""}L${L}</span>`).join(" ")}</p>
+        <div class="row gap"><button class="btn small primary ${seen.size < 3 ? "pulse" : ""}" data-act="sctry" data-u="${id}">Try a different question</button>${b.sec != null && u.primer[b.sec] ? `<a class="btn small" href="#/u/${id}/learn" data-act="jump" data-sec="${b.sec}">Review: ${esc(u.primer[b.sec].h)}</a>` : ""}<a class="btn small" href="#/u/${id}/practice">Go to Practice</a></div></div>`;
+    } else {
+      const si = sc.cast.findIndex(p => p.id === speaker), tail = si < 0 ? 50 : ((si * 2 + 1) / (sc.cast.length * 2)) * 100, tone = si >= 0 ? sc.cast[si].tone : "";
+      h += `<div class="sc-stage">${sceneScreen(u, path, step)}<div class="sc-right"><div class="sc-talk">${si >= 0 && line ? `<div class="sc-bubble ${kind} ${tone}" style="--tail:${tail.toFixed(1)}%" aria-live="polite"><b class="sc-who">${esc(sc.cast[si].name)}${kind === "think" ? " · thinking" : " · says"}</b>${esc(line)}</div>` : ""}</div><div class="sc-cast">${sc.cast.map(p => `<div class="sc-person ${p.id === speaker ? "on" : ""}">${PERSON(p.tone)}<div class="sc-name"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></div></div>`).join("")}</div></div></div>`;
+      if (b.cap) h += `<div class="sc-cap"><b class="sc-who">Narrator</b>${esc(b.cap)}</div>`;
+      if (b.pause) h += `<div class="sc-pause"><b>${esc(b.prompt)}</b><p class="small muted">Pick the question you'd ask. Each choice plays out differently; you can come back and try the others.</p>${b.options.map(o => `<button class="sc-opt ${pick === o.lv ? "on" : ""}" data-act="scpick" data-u="${id}" data-v="${o.lv}"><span class="tag l${o.lv}">L${o.lv}</span><span>${esc(o.q)}<small>${esc(o.note)}</small></span></button>`).join("")}</div>`;
+    }
+    const pi = pauseIdx(sc), dots = path.map((x, i) => `<i class="${i === step ? "on" : i < step ? "done" : ""} ${i === pi ? "p" : ""}"></i>`).join("");
+    const nextLabel = b.intro ? "Start the scene →" : blockedPick ? "Pick a question" : blockedAct ? `Tap ${esc(sc.product)} first` : b.pause ? "See how it plays out →" : "Next →";
+    h += `<div class="sc-ctrl"><button class="btn small" data-act="scstep" data-u="${id}" data-v="-1" ${step === 0 ? "disabled" : ""}>← Back</button><div class="sc-dots" aria-hidden="true">${dots}</div>${b.end ? `<button class="btn small" data-act="screplay" data-u="${id}">↺ Replay</button>` : `<button class="btn small primary ${blockedPick || blockedAct ? "" : "pulse"}" data-act="scstep" data-u="${id}" data-v="1" ${blockedPick || blockedAct ? "disabled" : ""}>${nextLabel}</button>`}</div>`;
+    h += flagUI(`scene:${id}:${step}`, "Flag this step");
+    return h + `</section>`;
+  }
+  function sceneMove(id, delta) {
+    const sc = C[id].scene, path = scenePath(sc, UI.scPick[id]), n = path.length, cur = Math.min(UI.scStep[id] || 0, n - 1), b = path[cur];
+    if (delta > 0 && ((b.pause && UI.scPick[id] == null) || (b.action && actState(id, b.action.aid) !== "done"))) return;
+    const nx = Math.max(0, Math.min(n - 1, cur + delta)); UI.scStep[id] = nx;
+    if (path[nx].end && delta > 0) E.sceneEnded(id, UI.scPick[id]);
+  }
+  function sceneRefresh(id) { const el = $("#scene"); if (!el) return rerender(); el.outerHTML = sceneHTML(E.unit(id)); const n = $("#scene"); if (n) n.focus({ preventScroll: true }); }
+
+  /* ---------- Practice: questions to ask + leveled quiz ---------- */
+  const WHO = { vendor: "To the vendor", owner: "To the business owner", leadership: "With leadership" };
+  function practiceHTML(u) {
+    const id = u.id, lv = E.level(id);
+    let h = `<section class="card"><div class="eyebrow">Situation-first</div><h2>Questions to ask</h2><p class="small muted">Use these in real conversations. Your level decides which group is "use these now".</p>`;
+    const now = Math.max(1, Math.min(3, lv + (lv < 3 ? 1 : 0)));
+    [now].concat([1, 2, 3].filter(L => L !== now)).forEach(L => {
+      const qs = (u.keyQs || []).filter(x => x.lv === L); if (!qs.length) return;
+      h += `<h4><span class="tag l${L}">L${L}</span> ${L === now ? "Use these now" : L < now ? "Foundations" : "Where you're headed"}</h4><ul class="kq">${qs.map(x => `<li><span class="sit">${esc(WHO[x.who] || "")}${x.who ? " · " : ""}${esc(x.when)} →</span><span class="ask">“${esc(x.q)}”</span></li>`).join("")}</ul>`;
+    });
+    h += `</section>`;
+    h += `<section class="card"><div class="lvsum"><div><div class="eyebrow">Your level in ${u.code}</div><div class="lvbig">${lv ? `L${lv} ${LV[lv].name}` : "Not yet L1"}</div><p class="small muted" style="margin:0">Each level draws 4 questions from a pool of 8. Get 3 right to hold the level. L2 unlocks once L1 is held, L3 once L2 is held.</p></div>
+      <div class="lvcells">${[1, 2, 3].map(L => { const ld = E.lastDone(id, L), ok = E.held(id, L), lock = L > 1 && !E.held(id, L - 1); return `<div class="lvcell ${ok ? "pass" : ""} ${lock ? "lock" : ""}"><b>L${L}</b><span>${ok ? "Held" : lock ? "Locked" : ld ? `${ld.right}/4 last try` : "Not tried"}</span></div>`; }).join("")}</div></div></section>`;
+    for (let L = 1; L <= 3; L++) h += levelPanel(u, L);
+    return h;
+  }
+  function levelPanel(u, L) {
+    const id = u.id, can = E.canStart(id, L), ld = E.lastDone(id, L), att = E.openAttempt(id, L) || (ld && UI.showDone[id + L] === ld.at ? ld : null);
+    let h = `<section class="card" id="lvl-${L}"><h3 style="margin-top:0"><span class="tag l${L}">L${L}</span> ${LV[L].name} <span class="small muted">· ${esc(LV[L].desc)}</span></h3>`;
+    if (!att) {
+      if (ld) h += `<p class="small">${ld.pass ? `<span class="status-ok">Held</span>: ${ld.right} of 4 on your latest attempt.` : `Latest attempt: ${ld.right} of 4. You need 3.`}</p>`;
+      if (ld && !ld.pass) h += missedHTML(u, ld);
+      if (!can.ok) {
+        h += `<div class="lockbox small">${esc(can.why)}${can.gate ? `<div class="row gap" style="margin-top:8px">${primerLinks(u, ld)}<button class="btn small primary" data-act="ack" data-u="${id}" data-l="${L}">I've reviewed the primer</button></div>` : ""}</div>`;
+      } else h += `<button class="btn ${ld ? "" : "primary"}" data-act="start" data-u="${id}" data-l="${L}">${ld ? (ld.pass ? "Retake (a fresh 4)" : "Try again (a fresh 4)") : `Start L${L}`}</button>`;
+      return h + `</section>`;
+    }
+    att.items.forEach((qid, n) => { h += quizItemHTML(u, L, att, qid, n + 1); });
+    return h + `</section>`;
+  }
+  function primerLinks(u, ld) {
+    const secs = [...new Set(((ld || {}).items || []).filter(q => !ld.ans[q].ok).map(q => E.item(q).sec).filter(s => s != null))];
+    return secs.map(s => `<a class="btn small" href="#/u/${u.id}/learn" data-act="jump" data-sec="${s}">Primer: ${esc((u.primer[s] || {}).h || "section")}</a>`).join("");
+  }
+  function missedHTML(u, ld) {
+    const miss = ld.items.filter(q => !ld.ans[q].ok); if (!miss.length) return "";
+    return `<details class="small"><summary>What you missed (${miss.length})</summary><ul>${miss.map(q => { const it = E.item(q); return `<li>${esc(it.q)}<br><span class="muted">${esc(it.why)}</span></li>`; }).join("")}</ul></details>`;
+  }
+  function quizItemHTML(u, L, att, qid, num) {
+    const q = E.item(qid), a = att.ans[qid], pk = (UI.pend[u.id + L] || {})[qid];
+    let h = `<div class="q" id="q-${qid}"><b>${num}. ${esc(q.q)}</b>${q.ds ? ` <span class="tag" title="Date-sensitive; reviewed ${esc(q.ds.review)} against ${esc(q.ds.src)}">date-sensitive</span>` : ""}`;
+    q.opts.forEach((o, j) => { let cls = ""; if (a) { if (j === q.a) cls = "right"; else if (j === a.c) cls = "wrong"; } else if (j === pk) cls = "picked"; h += `<button class="opt ${cls}" data-act="pick" data-u="${u.id}" data-l="${L}" data-q="${qid}" data-v="${j}" ${a ? "disabled" : ""}><span class="k">${"ABCD"[j]}</span><span>${esc(o)}</span></button>`; });
+    if (!a && pk != null) h += `<div class="confrow"><span class="small muted">How sure are you?</span>${[["sure", "Sure"], ["think", "Think so"], ["guess", "Guessing"]].map(([c, l]) => `<button class="btn small" data-act="conf" data-u="${u.id}" data-l="${L}" data-q="${qid}" data-v="${c}">${l}</button>`).join("")}</div>`;
+    if (a) h += feedbackHTML(u, q, a) + flagUI(`q:${u.id}:${qid}`, "Flag this question");
+    h += `</div>`;
+    if (a && att.done && qid === att.items[att.items.length - 1]) h += `<div class="notice">${att.pass ? `<b>L${L} held</b> with ${att.right} of 4.` : `<b>${att.right} of 4.</b> You need 3 to hold L${L}.`} <button class="btn small" data-act="close" data-u="${u.id}" data-l="${L}">${att.pass ? "Continue" : "See what to review"}</button></div>`;
+    return h;
+  }
+  function feedbackHTML(u, q, a) {
+    const ok = a.ok, cf = a.conf, sec = q.sec != null && u.primer[q.sec] ? `<a class="btn small" href="#/u/${u.id}/learn" data-act="jump" data-sec="${q.sec}">Primer: ${esc(u.primer[q.sec].h)}</a>` : "";
+    let h = `<div class="explain">${q.term ? `<p><b>${esc(q.term)}</b>: ${esc(q.def)}</p>` : ""}<p>${ok ? (cf === "guess" ? "Correct, but you were guessing. " : "Correct. ") : (cf === "sure" ? "Not quite, and you were sure, so this is now a misconception to clear. " : "Not quite. ")}${esc(q.why)}</p>`;
+    if (!ok) h += `<p class="small muted">${q.term ? `<b>${esc(q.term)}</b> is in today's flashcards. ` : ""}This question comes back in review tomorrow.</p>${sec ? `<div class="row">${sec}</div>` : ""}`;
+    else if (cf !== "sure") h += `<p class="small muted">Since you weren't sure, it comes back in review in ${cf === "guess" ? "1 day" : "3 days"}.</p>`;
+    return h + `</div>`;
   }
 
-  /* ---------- Week ---------- */
-  function renderWeek(n) {
-    const w = P.weeks[Math.min(8, Math.max(1, n)) - 1];
-    const d = weekData(w.n);
-    const obj = d.objectives || [];
-    const rd = d.readings || {};
-    const sc = d.sc || { answers: {}, results: {}, shown: {} };
-    const refl = d.reflection || {};
-    const list = checklist(w);
-    const promptLabel = w.prompt.type === "teachback" ? `Teach-back ${w.prompt.n} of 3` : "Explain it";
-
-    const readingGroup = (key, label, items) => items && items.length ? `
-      <h4>${label}</h4><ul class="checks">${items.map((r, i) => { const id = key + ":" + slug(r.t); return `
-        <li><label><input type="checkbox" data-reading="${id}" ${rd[id] ? "checked" : ""}> <span>${link(r)}</span></label></li>`; }).join("")}</ul>` : "";
-
-    view().innerHTML = `
-      <div class="crumbs"><a href="#/roadmap">Roadmap</a> › Week ${w.n}</div>
-      <h1>Week ${w.n}: ${esc(w.title)}</h1>
-      <p class="lead">${esc(w.focus)}</p>
-      <div class="weeknav">
-        ${w.n > 1 ? `<a class="btn" href="#/week/${w.n - 1}">‹ Week ${w.n - 1}</a>` : "<span></span>"}
-        ${w.n < 8 ? `<a class="btn" href="#/week/${w.n + 1}">Week ${w.n + 1} ›</a>` : "<span></span>"}
-      </div>
-
-      <section class="card">
-        <h2>Learning objectives</h2>
-        <p class="muted small">By the end of the week, be able to:</p>
-        <ul class="checks">${w.objectives.map((o, i) => `<li><label><input type="checkbox" data-obj="${i}" ${obj[i] ? "checked" : ""}> <span>${esc(o)}</span></label></li>`).join("")}</ul>
-      </section>
-
-      ${w.scenario ? `<section class="card"><h2>Capstone scenario</h2><p>${esc(w.scenario)}</p><h4>Complications to work through</h4><ol>${w.complications.map(c => `<li>${esc(c)}</li>`).join("")}</ol></section>` : ""}
-
-      ${window.LEARNING && window.LEARNING.concepts[w.n] ? `<section class="card concepts">
-        <details ${d.conceptsClosed ? "" : "open"} data-concepts><summary><h2>Key concepts</h2></summary>
-          <p class="muted small">The essentials for this week. Every self-check question draws on this section or the core reading.</p>
-          ${md(window.LEARNING.concepts[w.n])}
-        </details></section>` : ""}
-
-      <section class="card">
-        <h2>Session 1 — Learn</h2>
-        ${w.spacedReview ? `<div class="callout"><b>Spaced review (10 min):</b> ${esc(w.spacedReview)}</div>` : `<div class="callout">No earlier week to review yet. Start with the core reading.</div>`}
-        ${readingGroup("core", "Core reading", w.readings.core)}
-        ${readingGroup("against", "Read against (project research)", w.readings.against)}
-        ${readingGroup("ext", "Extension (optional)", w.readings.extension)}
-        <details><summary>Topics this week</summary><ul>${w.topics.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>
-      </section>
-
-      <section class="card">
-        <h2>Session 2 — Understand</h2>
-        <h3>Self-check</h3>
-        <p class="muted small">Answer from memory first (Key concepts covers every question), then compare. Anything you mark “Missed” goes to your review queue for next week.</p>
-        ${w.selfCheck.map((q, i) => { const res = sc.results[i]; const shown = sc.shown && sc.shown[i]; return `
-          <div class="qa ${res || ""}" data-q="${i}">
-            <p class="q"><b>${i + 1}.</b> ${esc(q.q)}</p>
-            <textarea rows="2" data-sc-answer="${i}" placeholder="Your answer">${esc(sc.answers[i] || "")}</textarea>
-            ${shown || res ? `<div class="model"><b>Model answer:</b> ${esc(q.a)}</div>
-              <div class="row gap">
-                <button class="btn small ${res === "got" ? "selected ok" : ""}" data-grade="got" data-i="${i}">Got it</button>
-                <button class="btn small ${res === "missed" ? "selected bad" : ""}" data-grade="missed" data-i="${i}">Missed</button>
-              </div>` : `<button class="btn small" data-show="${i}">Show model answer</button>`}
-          </div>`; }).join("")}
-        <h3>${promptLabel}</h3>
-        <p class="prompt">${esc(w.prompt.text)}</p>
-        <textarea rows="5" data-field="prompt" placeholder="${w.prompt.type === "teachback" ? "Write it as if speaking to the Fraud/Risk director" : "About two minutes' worth, in plain language"}">${esc(d.prompt || "")}</textarea>
-      </section>
-
-      <section class="card">
-        <h2>Session 3 — Apply</h2>
-        <p><b>Deliverable:</b> ${esc(w.deliverable)}</p>
-        <p class="muted small">Artifact templates arrive in Phase 2. Until then, draft in Word or Excel and note where it lives below.</p>
-        <label class="lbl">Notes</label>
-        <textarea rows="4" data-field="notes" placeholder="Working notes, links to your draft, open questions">${esc(d.notes || "")}</textarea>
-        <h3>Reflection log</h3>
-        <label class="lbl">What clicked</label><textarea rows="2" data-refl="clicked">${esc(refl.clicked || "")}</textarea>
-        <label class="lbl">What is still unclear</label><textarea rows="2" data-refl="unclear">${esc(refl.unclear || "")}</textarea>
-        <label class="lbl">How it applies at the company</label><textarea rows="2" data-refl="applies">${esc(refl.applies || "")}</textarea>
-      </section>
-
-      <section class="card">
-        <h2>Completion checklist</h2>
-        <ul class="checks">${list.map(c => `<li><label>
-          <input type="checkbox" ${c.done ? "checked" : ""} ${c.manual ? `data-manual="${c.k}"` : "disabled"}>
-          <span>${esc(c.label)}${c.manual ? "" : ' <small class="muted">(automatic)</small>'}${c.k === "rating" ? ' · <a href="#/competency">open tracker</a>' : ""}</span></label></li>`).join("")}</ul>
-      </section>`;
-
-    const root = view();
-    $$("[data-obj]", root).forEach(el => el.addEventListener("change", () => {
-      const cur = (weekData(w.n).objectives || []).slice(); cur[+el.dataset.obj] = el.checked; saveWeek(w.n, { objectives: cur }); refreshChecklist(w);
-    }));
-    $$("[data-reading]", root).forEach(el => el.addEventListener("change", () => {
-      const cur = Object.assign({}, weekData(w.n).readings || {}); cur[el.dataset.reading] = el.checked; saveWeek(w.n, { readings: cur });
-    }));
-    $$("[data-field]", root).forEach(el => el.addEventListener("input", () => { saveWeek(w.n, { [el.dataset.field]: el.value }); refreshChecklist(w); }));
-    $$("[data-refl]", root).forEach(el => el.addEventListener("input", () => {
-      const cur = Object.assign({}, weekData(w.n).reflection || {}); cur[el.dataset.refl] = el.value; saveWeek(w.n, { reflection: cur }); refreshChecklist(w);
-    }));
-    $$("[data-sc-answer]", root).forEach(el => el.addEventListener("input", () => {
-      const s = scOf(w.n); s.answers[el.dataset.scAnswer] = el.value; saveWeek(w.n, { sc: s });
-    }));
-    $$("[data-show]", root).forEach(el => el.addEventListener("click", () => {
-      const s = scOf(w.n); s.shown[el.dataset.show] = true; saveWeek(w.n, { sc: s }); keepScroll(() => renderWeek(w.n));
-    }));
-    $$("[data-grade]", root).forEach(el => el.addEventListener("click", () => {
-      const i = +el.dataset.i; const g = el.dataset.grade; const s = scOf(w.n); s.results[i] = g; saveWeek(w.n, { sc: s });
-      const rid = `review:sc-w${w.n}-q${i}`;
-      if (g === "missed") {
-        const ex = S.get(rid);
-        if (!ex || ex.status === "done") S.set(rid, { prompt: w.selfCheck[i].q, answer: w.selfCheck[i].a, week: w.n, source: "Self-check", due: addDays(today(), 7), count: 0, created: today(), status: "open" });
-      }
-      keepScroll(() => renderWeek(w.n)); renderNav();
-    }));
-    $$("[data-manual]", root).forEach(el => el.addEventListener("change", () => { saveWeek(w.n, { [el.dataset.manual]: el.checked }); }));
-    const cc = $("[data-concepts]", root); if (cc) cc.addEventListener("toggle", () => saveWeek(w.n, { conceptsClosed: !cc.open }));
+  /* ---------- Build step ---------- */
+  function buildHTML(u) {
+    const id = u.id, lv = E.level(id), parts = [].concat(u.build || []), bs = E.buildState(id);
+    let h = `<section class="card"><div class="eyebrow">Build step · unlocked by your level (now L${lv})</div><h2>${esc(u.buildTitle || "Build step")}</h2>
+      <p class="small muted">L1 opens the field guide. L2 adds the guided prompts so you can draft each field for DocAssist. L3 adds the criteria checklist; when every item is checked, the section is self-checked done. The app records the checklist; it doesn't judge the content.</p></section>`;
+    if (lv < 1) return h + `<div class="lockbox">Reach L1 in the quiz to open the field guide.</div>`;
+    parts.forEach((p, pi) => { h += p.rows ? rowsBuildHTML(u, p, pi, lv) : docBuildHTML(u, p, pi, lv); });
+    if (lv >= 3) {
+      const crit = u.criteria || [], checks = bs.checks || {}, all = crit.every((_, i) => checks[i]);
+      h += `<section class="card"><h3 style="margin-top:0">Criteria checklist</h3><ul class="checks">${crit.map((c, i) => `<li><label><input type="checkbox" data-act="crit" data-u="${id}" data-i="${i}" ${checks[i] ? "checked" : ""}> ${esc(c)}</label></li>`).join("")}</ul>
+        ${bs.done ? `<p class="status-ok">✓ Self-checked done ${fmtDate(bs.at)}</p><button class="btn small" data-act="undone" data-u="${id}">Reopen</button>` : `<button class="btn primary" data-act="done" data-u="${id}" ${all ? "" : "disabled"}>Mark the section done</button>`}</section>`;
+    } else h += `<div class="lockbox">Reach L3 to open the criteria checklist and mark this section done.</div>`;
+    const rf = (S.get("v5:reflect:" + id, {}) || {}).text || "";
+    h += `<section class="card"><h3 style="margin-top:0">Reflection</h3><p class="small muted">One line: what changed in how you'd assess an application?</p><textarea data-act="reflect" data-u="${id}" rows="2">${esc(rf)}</textarea>
+      <details><summary class="small">Explain it (optional)</summary><p class="small muted">${esc(u.explainPrompt || "Explain this unit's main idea in your own words, as you would to a colleague.")}</p><textarea data-act="explain" data-u="${id}" rows="4">${esc((S.get("v5:explain:" + id, {}) || {}).text || "")}</textarea></details></section>`;
+    if (isPartEnd(id)) {
+      const p = partOf(id), br = (S.get("v5:brief:" + p.id, {}) || {}).text || "";
+      h += `<section class="card"><div class="eyebrow">Part ${p.id} leadership brief</div><h3 style="margin-top:2px">What Part ${p.id} found about DocAssist</h3><p class="small muted">Three or four sentences for leadership. It's saved to the Artifact 5 draft, and M14b turns the five briefs into the report.</p>${u.briefPrompt ? `<p class="small">${esc(u.briefPrompt)}</p>` : ""}<textarea data-act="brief" data-p="${p.id}" rows="4">${esc(br)}</textarea></section>`;
+    }
+    return h;
   }
-  function scOf(n) { const s = weekData(n).sc || {}; return { answers: Object.assign({}, s.answers), results: Object.assign({}, s.results), shown: Object.assign({}, s.shown) }; }
-  function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
-  function refreshChecklist(w) {
-    const list = checklist(w);
-    const boxes = $$(".card:last-child .checks input", view());
-    boxes.forEach((b, i) => { if (list[i] && !list[i].manual) b.checked = list[i].done; });
+  function docBuildHTML(u, p, pi, lv) {
+    const art = A[p.art], doc = E.artDoc(p.art, p.subject || "docassist"), labels = {};
+    art.sections.forEach(s => s.fields.forEach(([k, l]) => { labels[k] = l; }));
+    let h = `<section class="card"><div class="eyebrow">Artifact ${art.n} · ${esc(art.title)}${art.subjects && p.subject && p.subject !== "docassist" ? " · " + esc(art.subjects[p.subject]) : ""}</div><h3 style="margin-top:2px">${esc(p.title || "")}</h3>${p.intro ? `<p class="small">${esc(p.intro)}</p>` : ""}`;
+    p.fields.forEach(k => {
+      const g = (p.guide || {})[k], pr = (p.prompt || {})[k], ex = (p.example || {})[k];
+      h += `<div class="fld"><label class="lbl" for="f-${p.art}-${k}"><b>${esc(labels[k] || k)}</b></label>${g ? `<p class="guide">${esc(g)}</p>` : ""}${ex && lv < 2 ? `<p class="ex">Worked example: ${esc(ex)}</p>` : ""}`;
+      if (lv >= 2) h += `${pr ? `<p class="guide"><i>Prompt:</i> ${esc(pr)}</p>` : ""}<textarea id="f-${p.art}-${k}" data-act="fld" data-a="${p.art}" data-s="${p.subject || "docassist"}" data-k="${k}" rows="3">${esc(doc[k] || "")}</textarea>`;
+      h += `</div>`;
+    });
+    return h + (lv < 2 ? `<div class="lockbox small">Reach L2 to start drafting these fields.</div>` : "") + `</section>`;
+  }
+  function rowsBuildHTML(u, p, pi, lv) {
+    const art = A[p.art], cols = art.columns.filter(([k]) => p.cols.includes(k)), all = E.artRows(p.art);
+    const mine = p.scope === "all" ? all : all.filter(r => r.unit === u.id);
+    let h = `<section class="card"><div class="eyebrow">Artifact ${art.n} · ${esc(art.title)}</div><h3 style="margin-top:2px">${esc(p.title || "")}</h3>${p.intro ? `<p class="small">${esc(p.intro)}</p>` : ""}
+      <details ${lv < 2 ? "open" : ""}><summary class="small">Field guide</summary><ul class="small">${cols.map(([k, l]) => `<li><b>${esc(l)}</b>${(p.guide || {})[k] ? ": " + esc(p.guide[k]) : ""}${lv >= 2 && (p.prompt || {})[k] ? `<br><i>Prompt:</i> ${esc(p.prompt[k])}` : ""}</li>`).join("")}</ul>${p.example ? `<p class="ex small">Worked example: ${esc(p.example)}</p>` : ""}</details>`;
+    if (lv < 2) return h + `<div class="lockbox small">Reach L2 to start adding rows.</div></section>`;
+    h += `<p class="small muted">${p.scope === "all" ? `Complete every row (${mine.length}).${p.add ? " Add rows where needed." : ""}` : `Add at least ${p.minRows || 1} row${(p.minRows || 1) === 1 ? "" : "s"} (${mine.length} so far).`}</p><div class="tablewrap"><table class="rowtbl"><thead><tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${p.scope === "all" ? "<th>From</th>" : "<th></th>"}</tr></thead><tbody>`;
+    mine.forEach(r => { h += `<tr>${cols.map(([k]) => `<td><textarea data-act="cell" data-a="${p.art}" data-r="${r.id}" data-k="${k}">${esc(r[k] || "")}</textarea></td>`).join("")}<td>${p.scope === "all" ? esc((P.units.find(x => x.id === r.unit) || {}).code || "") : `<button class="link small" data-act="rowdel" data-a="${p.art}" data-r="${r.id}">Remove</button>`}</td></tr>`; });
+    h += `</tbody></table></div>${p.scope === "all" && !p.add ? "" : `<button class="btn small" data-act="rowadd" data-a="${p.art}" data-u="${u.id}">+ Add a row</button>`}</section>`;
+    return h;
+  }
+
+  /* ---------- Flags ---------- */
+  function flagUI(key, label) {
+    if (S.get("v5:flag:" + key)) return `<p class="flag-done">⚑ Flagged. It's in your next flags export.</p>`;
+    if (UI.flagOpen !== key) return `<button class="flag-link" data-act="flagopen" data-k="${esc(key)}">⚑ ${esc(label)}</button>`;
+    return `<div class="flag-box"><label class="small muted" for="flag-note">What looked wrong? (optional)</label><textarea id="flag-note" rows="2">${esc(UI.flagDraft)}</textarea><div class="row gap"><button class="btn small primary" data-act="flagsave" data-k="${esc(key)}">Save flag</button><button class="btn small" data-act="flagcancel">Cancel</button></div></div>`;
+  }
+  function saveFlag(key) {
+    const [kind, uid, ref] = key.split(":"); let context = "";
+    if (kind === "q" || kind === "rq") { const it = E.item(ref); context = it ? it.q : ""; }
+    if (kind === "scene") { const sc = C[uid].scene, b = scenePath(sc, UI.scPick[uid])[Number(ref)] || {}; context = b.say || b.think || b.cap || b.prompt || b.takeaway || (b.intro ? "Intro card" : ""); }
+    S.set("v5:flag:" + key, { key, kind, unit: uid, ref, note: (($("#flag-note") || {}).value || "").trim(), context: String(context).slice(0, 200), at: new Date().toISOString(), build: P.build });
+    UI.flagOpen = null; UI.flagDraft = ""; toast("Flag saved");
   }
 
   /* ---------- Review ---------- */
   function renderReview() {
-    const t = today();
-    const items = reviewItems().filter(r => r.status !== "done").sort((a, b) => a.due.localeCompare(b.due));
-    const due = items.filter(r => r.due <= t);
-    const later = items.filter(r => r.due > t);
-    const done = reviewItems().filter(r => r.status === "done").length;
-    const card = (r, isDue) => `
-      <div class="card qa-review" data-id="${esc(r.id)}">
-        <div class="row"><span class="eyebrow">Week ${r.week} · ${esc(r.source)}</span><span class="muted small">${isDue ? "Due" : "Due " + fmtDate(r.due)}</span></div>
-        <p class="q">${esc(r.prompt)}</p>
-        ${isDue ? `<details><summary>Show answer</summary><div class="model">${esc(r.answer || "No model answer saved.")}</div></details>
-        <div class="row gap"><button class="btn small ok" data-rv="got">Got it</button><button class="btn small" data-rv="again">Still unclear (+7 days)</button></div>` : ""}
-      </div>`;
-    view().innerHTML = `
-      <h1>Review queue</h1>
-      <p class="muted">Questions you missed come back a week later. Each week also opens with a short review of an earlier week.</p>
-      <h2>Due now (${due.length})</h2>
-      ${due.length ? due.map(r => card(r, true)).join("") : `<p class="muted">Nothing due. Nice.</p>`}
-      <h2>Coming up (${later.length})</h2>
-      ${later.length ? later.map(r => card(r, false)).join("") : `<p class="muted">Nothing scheduled.</p>`}
-      <section class="card">
-        <h3>Add a concept to review</h3>
-        <input id="rv-prompt" placeholder="Concept or question to revisit">
-        <textarea id="rv-answer" rows="2" placeholder="Answer or notes (optional)"></textarea>
-        <div class="row gap"><label class="small">Review in <select id="rv-days"><option value="3">3 days</option><option value="7" selected>1 week</option><option value="14">2 weeks</option></select></label>
-        <button class="btn primary small" id="rv-add">Add</button></div>
-      </section>
-      <p class="muted small">${done} item${done === 1 ? "" : "s"} reviewed and closed.</p>`;
-    $$("[data-rv]", view()).forEach(b => b.addEventListener("click", () => {
-      const id = b.closest("[data-id]").dataset.id; const cur = S.get(id) || {};
-      if (b.dataset.rv === "got") S.set(id, Object.assign({}, cur, { status: "done", closed: today() }));
-      else S.set(id, Object.assign({}, cur, { due: addDays(today(), 7), count: (cur.count || 0) + 1 }));
-      renderReview(); renderNav();
-    }));
-    $("#rv-add").addEventListener("click", () => {
-      const p = $("#rv-prompt").value.trim(); if (!p) { $("#rv-prompt").focus(); return; }
-      S.set("review:m-" + Date.now(), { prompt: p, answer: $("#rv-answer").value.trim(), week: currentWeek(), source: "Added by you", due: addDays(today(), +$("#rv-days").value), count: 0, created: today(), status: "open" });
-      renderReview(); renderNav();
-    });
+    const due = E.dueReviews(), mis = E.misconceptions();
+    const misDue = due.filter(r => r.misc), rest = due.filter(r => !r.misc);
+    let h = `<h1>Review</h1><p class="muted small">Items return on a ladder set by how sure you were. Correct moves an item one step on; a miss sends it back to the start. Wrong-while-sure answers are misconceptions: get them right twice in a row to clear them.</p>`;
+    if (!due.length) h += `<section class="card"><p>Nothing due today.</p>${mis.length ? `<p class="small muted">${mis.length} misconception${mis.length === 1 ? "" : "s"} still open; ${mis.length === 1 ? "it" : "they"} come${mis.length === 1 ? "s" : ""} back tomorrow.</p>` : ""}</section>`;
+    [[misDue, "Misconceptions"], [rest, "Due today"]].forEach(([list, title]) => { if (!list.length) return; h += `<section class="card"><h2>${title} (${list.length})</h2>${list.map(reviewCardHTML).join("")}</section>`; });
+    const all = E.reviewAll(), retired = all.filter(r => r.retired).length;
+    h += `<p class="small muted">${all.length - retired} item${all.length - retired === 1 ? "" : "s"} on the ladder · ${retired} retired.</p>`;
+    view().innerHTML = h;
+  }
+  function reviewCardHTML(r) {
+    const k = r.key, st = UI.revShow[k];
+    if (r.kind === "term") {
+      return `<div class="q"><div class="eyebrow">Flashcard · ${esc((P.units.find(u => u.id === r.unit) || {}).code || "")}</div><b>${esc(r.term)}</b>${st ? `<p class="small">${esc(r.def)}</p><div class="row gap"><button class="btn small" data-act="rv" data-k="${esc(k)}" data-ok="0">Again</button><button class="btn small primary" data-act="rv" data-k="${esc(k)}" data-ok="1">Got it</button></div>` : `<p class="small muted">Say the definition aloud, then flip.</p><button class="btn small" data-act="rvshow" data-k="${esc(k)}">Flip</button>`}</div>`;
+    }
+    const q = E.item(r.item); if (!q) return "";
+    return `<div class="q"><div class="eyebrow">${esc((P.units.find(u => u.id === r.unit) || {}).code || "")} · L${q.lv}${r.misc ? ` · misconception ${r.streak || 0}/2` : ""}</div><b>${esc(q.q)}</b>${q.opts.map((o, j) => { let cls = ""; if (st != null) { if (j === q.a) cls = "right"; else if (j === st) cls = "wrong"; } return `<button class="opt ${cls}" data-act="rvpick" data-k="${esc(k)}" data-v="${j}" ${st != null ? "disabled" : ""}><span class="k">${"ABCD"[j]}</span><span>${esc(o)}</span></button>`; }).join("")}
+      ${st != null ? `<div class="explain"><p>${st === q.a ? "Correct." : "Not quite."} ${esc(q.why)}</p></div><button class="btn small" data-act="rvnext" data-k="${esc(k)}" data-ok="${st === q.a ? 1 : 0}">Next</button>` : ""}</div>`;
   }
 
-  /* ---------- Competency ---------- */
-  function renderCompetency() {
-    const all = ratings();
-    view().innerHTML = `
-      <h1>Competency tracker</h1>
-      <p class="muted">Each rating needs both kinds of evidence: understanding (can I explain it?) and application (can I do it?).</p>
-      <details class="card"><summary><b>Rating scale</b></summary><ol class="scale">${P.levels.map(l => `<li><b>${l.name}</b> — ${esc(l.desc)}</li>`).join("")}</ol></details>
-      ${P.competencies.map(c => { const hist = all.filter(r => r.cid === c.id); const l = hist[0]; return `
-        <section class="card comp" data-cid="${c.id}">
-          <div class="row"><h3>${esc(c.name)}</h3><span class="levels">${levelPips(l ? l.rating : 0, c.target)}</span></div>
-          <p class="muted small">Target ${esc(c.target)} · Understanding: ${esc(c.understanding)} · Application: ${esc(c.application)}</p>
-          <details><summary>Add a rating</summary>
-            <label class="lbl">Rating</label>
-            <select data-f="rating">${P.levels.map(x => `<option value="${x.n}" ${l && l.rating === x.n ? "selected" : ""}>${x.n} — ${x.name}</option>`).join("")}</select>
-            <label class="lbl">Understanding evidence</label><textarea rows="2" data-f="u" placeholder="${esc(c.understanding)}"></textarea>
-            <label class="lbl">Application evidence</label><textarea rows="2" data-f="a" placeholder="${esc(c.application)}"></textarea>
-            <button class="btn primary small" data-save>Save rating</button>
-          </details>
-          ${hist.length ? `<details><summary>History (${hist.length})</summary><ul class="hist">${hist.map(h => `<li><b>${h.rating}</b> · ${fmtDate(h.date)} (week ${h.week})${h.u ? `<br><span class="muted">Understanding:</span> ${esc(h.u)}` : ""}${h.a ? `<br><span class="muted">Application:</span> ${esc(h.a)}` : ""} <button class="link" data-del="${esc(h.id)}">delete</button></li>`).join("")}</ul></details>` : ""}
-        </section>`; }).join("")}`;
-    $$("[data-save]", view()).forEach(b => b.addEventListener("click", () => {
-      const sec = b.closest("[data-cid]");
-      const u = $('[data-f="u"]', sec).value.trim(), a = $('[data-f="a"]', sec).value.trim();
-      if (!u || !a) { alert("Add both understanding and application evidence. A rating needs both."); return; }
-      const wk = currentWeek();
-      S.set("rating:" + Date.now(), { cid: sec.dataset.cid, rating: +$('[data-f="rating"]', sec).value, u, a, date: new Date().toISOString(), week: wk });
-      saveWeek(wk, { rating: true });
-      renderCompetency();
-    }));
-    $$("[data-del]", view()).forEach(b => b.addEventListener("click", () => {
-      if (confirm("Delete this rating entry?")) { S.remove(b.dataset.del); renderCompetency(); }
-    }));
+  /* ---------- Portfolio ---------- */
+  function builtIn(artId) { return P.units.filter(u => C[u.id] && [].concat(C[u.id].build || []).some(b => b.art === artId)).map(u => u.code); }
+  function renderPortfolio() {
+    const briefs = P.parts.filter(p => ((S.get("v5:brief:" + p.id, {}) || {}).text || "").trim()).length;
+    view().innerHTML = `<h1>Portfolio</h1><p class="muted small">The six artifacts grow as you complete Build steps. Together they form a starter AI Risk Assessment Framework for DocAssist. Word and Excel exports are in Settings.</p>
+      ${["a1", "a2", "a3", "a4", "a5", "a6", "qa"].map(k => { const a = A[k], b = builtIn(k); const n = a.kind === "rows" ? `${E.artRows(k).length} rows` : `${Object.keys(E.artDoc(k, "docassist")).filter(f => (E.artDoc(k, "docassist")[f] || "").trim()).length} fields filled`;
+        return `<a class="card" href="#/art/${k}" style="display:block"><div class="eyebrow">${a.n === "A" ? "Appendix A" : "Artifact " + a.n} · ${a.format}</div><h3 style="margin:2px 0">${esc(a.title)}</h3><p class="small muted" style="margin:0">${n}${k === "a5" ? ` · ${briefs} of 5 leadership briefs` : ""}${b.length ? " · built in " + b.join(", ") : ""}</p></a>`; }).join("")}
+      <p><a class="btn" href="#/inventory">Open the AI dependency inventory</a></p>`;
+  }
+  function renderArtifact(k, subj) {
+    const a = A[k]; if (!a) return renderPortfolio();
+    let h = `<p class="crumbs"><a href="#/portfolio">Portfolio</a></p><h1>${esc(a.title)}</h1><p class="small muted">${a.n === "A" ? "Appendix A" : "Artifact " + a.n} · exports to ${a.format} · primary user: ${esc(a.user)}. Edit fields in the Build step of the unit that owns them.</p>`;
+    if (a.kind === "doc") {
+      const subs = Object.keys(a.subjects); subj = subj && a.subjects[subj] ? subj : subs[0];
+      if (subs.length > 1) h += `<nav class="tabs">${subs.map(s => `<a href="#/art/${k}/${s}" class="${s === subj ? "on" : ""}">${esc(a.subjects[s])}</a>`).join("")}</nav>`;
+      const doc = E.artDoc(k, subj);
+      if (k === "a5") h += `<section class="card"><h2>Leadership briefs (draft)</h2>${P.parts.map(p => { const t = ((S.get("v5:brief:" + p.id, {}) || {}).text || "").trim(); return `<h4>Part ${p.id} · ${esc(p.name)}</h4><p class="small">${t ? esc(t) : `<span class="muted">Not written yet (end of ${P.units.find(u => u.id === p.end).code}).</span>`}</p>`; }).join("")}</section>`;
+      a.sections.forEach(s => { h += `<section class="card"><h2>${esc(s.h)}</h2>${s.fields.map(([f, l]) => `<h4>${esc(l)}</h4><p class="small">${(doc[f] || "").trim() ? esc(doc[f]) : `<span class="muted">—</span>`}</p>`).join("")}</section>`; });
+    } else {
+      const rows = E.artRows(k);
+      h += rows.length ? `<div class="tablewrap"><table class="rowtbl"><thead><tr><th>From</th>${a.columns.map(([, l]) => `<th>${esc(l)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc((P.units.find(u => u.id === r.unit) || {}).code || "")}</td>${a.columns.map(([c]) => `<td>${esc(r[c] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="lockbox">No rows yet. Rows are added in the Build steps of ${builtIn(k).join(", ") || "later units"}.</div>`;
+    }
+    view().innerHTML = h;
+  }
+  function renderInventory() {
+    const a = A.a6, q = UI.invQ.toLowerCase(), rows = E.artRows("a6").filter(r => !q || a.columns.some(([c]) => (r[c] || "").toLowerCase().includes(q)));
+    view().innerHTML = `<p class="crumbs"><a href="#/portfolio">Portfolio</a></p><h1>AI dependency inventory</h1><p class="small muted">Artifact 6 as a searchable register: not only which AI applications are approved, but which AI technologies the company has indirectly authorized through them.</p>
+      <input type="search" id="invq" placeholder="Search provider, model, data, status…" value="${esc(UI.invQ)}">
+      ${rows.map(r => `<section class="card"><h3 style="margin-top:0">${esc(r.application || "Untitled application")}</h3><div class="tablewrap"><table class="rowtbl"><tbody>${a.columns.filter(([c]) => c !== "application").map(([c, l]) => `<tr><th>${esc(l)}</th><td>${esc(r[c] || "—")}</td></tr>`).join("")}</tbody></table></div></section>`).join("") || `<div class="lockbox">No entries${q ? " match" : " yet. M9 creates the template; M11b adds the first full entries"}.</div>`}`;
+    const inp = $("#invq"); inp.addEventListener("input", e => { UI.invQ = e.target.value; const pos = e.target.selectionStart; renderInventory(); const n = $("#invq"); n.focus(); n.setSelectionRange(pos, pos); });
+  }
+
+  /* ---------- Readiness ---------- */
+  function renderReady() {
+    const rd = E.readiness(), un = E.readinessUnlocked(), sets = E.readySets(), open = sets.filter(s => !s.done).pop();
+    view().innerHTML = `<h1>AIGP readiness</h1><p class="muted small">Measured only on a held-back bank of questions that module quizzes never use. Target: 75% in each Body of Knowledge domain and overall, across your two most recent practice sets. The IAPP reports scaled scores, so 75% is the program's internal bar, not a predicted pass mark.</p>
+      <section class="card"><h2>By domain ${rd.met ? `<span class="tag l3">Target met</span>` : ""}</h2>
+        ${rd.domains.map(d => `<div class="dombar"><span>${d.id} ${esc(d.name.split(" ").slice(0, 2).join(" "))}</span><span class="track"><i style="width:${d.pct == null ? 0 : Math.round(d.pct * 100)}%"></i><b></b></span><span class="small">${d.total ? `${pct(d.pct)} (${d.right}/${d.total})` : "—"}</span></div>`).join("")}
+        <p class="small">Overall: <b>${pct(rd.overall)}</b> · completed sets: ${rd.sets} (the latest ${rd.used} count)</p>
+        ${Object.keys(rd.comps).length ? `<details class="small"><summary>By competency</summary><ul>${Object.entries(rd.comps).sort().map(([c, x]) => `<li>${c}: ${pct(x.right / x.total)} (${x.right}/${x.total})${x.right / x.total < P.readinessTarget ? " · below target" : ""}</li>`).join("")}</ul></details>` : ""}</section>
+      <section class="card"><h2>Practice sets</h2><p class="small muted">${P.setSize} questions in exam proportions (${E.setPlan(P.setSize).map((n, i) => P.bok[i].id + " " + n).join(", ")}). They unlock once every unit in a Part holds L2.</p>
+        ${open ? `<a class="btn primary" href="#/set/${encodeURIComponent(open.key)}">Continue the open set</a>` : un ? (window.READINESS.length >= P.setSize ? `<button class="btn primary" data-act="newset">Start a practice set</button>` : `<div class="lockbox small">The held-back bank is still being written (${window.READINESS.length} questions so far).</div>`) : `<div class="lockbox small">Locked until a Part is at L2.</div>`}
+        ${sets.filter(s => s.done).reverse().map(s => `<p class="small">${fmtDate(s.at)}: ${s.items.filter(x => s.ans[x] && s.ans[x].ok).length} of ${s.items.length}</p>`).join("")}</section>
+      <p class="small muted">Before booking, take the official IAPP AIGP practice exam.</p>`;
+  }
+  function renderSet(key) {
+    key = decodeURIComponent(key || ""); const s = S.get(key); if (!s) return renderReady();
+    const right = s.items.filter(x => s.ans[x] && s.ans[x].ok).length, n = Object.keys(s.ans).length;
+    let h = `<p class="crumbs"><a href="#/ready">Readiness</a></p><h1>Practice set</h1><p class="small muted">${n} of ${s.items.length} answered${s.done ? ` · score ${right} of ${s.items.length}` : ""}</p>`;
+    s.items.forEach((qid, i) => {
+      const q = E.item(qid); if (!q) return; const a = s.ans[qid], pk = UI.rdPend[qid];
+      h += `<div class="q card"><div class="eyebrow">${i + 1} · Domain ${q.domain} · ${esc(q.bok)}</div><b>${esc(q.q)}</b>${q.opts.map((o, j) => { let cls = ""; if (a) { if (j === q.a) cls = "right"; else if (j === a.c) cls = "wrong"; } else if (j === pk) cls = "picked"; return `<button class="opt ${cls}" data-act="rdpick" data-k="${esc(key)}" data-q="${qid}" data-v="${j}" ${a ? "disabled" : ""}><span class="k">${"ABCD"[j]}</span><span>${esc(o)}</span></button>`; }).join("")}${!a && pk != null ? `<button class="btn small primary" data-act="rdlock" data-k="${esc(key)}" data-q="${qid}">Lock in</button>` : ""}${a ? `<div class="explain"><p>${a.ok ? "Correct." : "Not quite."} ${esc(q.why)}</p></div>${flagUI(`rq:ready:${qid}`, "Flag this question")}` : ""}</div>`;
+    });
+    if (s.done) h += `<p><a class="btn primary" href="#/ready">See readiness</a></p>`;
+    view().innerHTML = h;
   }
 
   /* ---------- Settings ---------- */
   function renderSettings() {
-    const st = settings();
-    const ss = S.status();
+    const ss = S.status(), flags = S.list("v5:flag:");
     let syncHtml;
-    if (!ss.configured) {
-      syncHtml = `<p>Sync is not set up, so your data is saved only on this device.</p>
-        <p class="muted small">To sync between your laptop and iPhone, add your Supabase project details to <code>js/config.js</code> (see README).</p>`;
-    } else if (!ss.signedIn) {
-      syncHtml = `<p class="muted small">Sign in with the same account on each device. Your data stays private to your account.</p>
-        <label class="lbl">Email</label><input id="au-email" type="email" autocomplete="username">
-        <label class="lbl">Password</label><input id="au-pass" type="password" autocomplete="current-password">
-        <div class="row gap"><button class="btn primary small" id="au-in">Sign in</button><button class="btn small" id="au-up">Create account</button></div>
-        <p id="au-msg" class="small"></p>`;
-    } else {
-      syncHtml = `<p>Signed in as <b>${esc(ss.email)}</b>.</p>
-        <p class="muted small">Last synced: ${ago(ss.lastSync)}${ss.dirty ? ` · ${ss.dirty} change${ss.dirty === 1 ? "" : "s"} waiting` : ""}${ss.online ? "" : " · offline"}</p>
-        ${ss.lastError ? `<p class="bad small">Last error: ${esc(ss.lastError)}</p>` : ""}
-        <div class="row gap"><button class="btn small" id="sy-now">Sync now</button><button class="btn small" id="au-out">Sign out</button></div>`;
-    }
-    view().innerHTML = `
-      <h1>Settings</h1>
-      <section class="card">
-        <h2>Program schedule</h2>
-        <label class="lbl">Program start date (first day of Week 1)</label>
-        <input type="date" id="st-start" value="${esc(st.startDate || "")}">
-        <p class="muted small">Current week: ${currentWeek()} of 8</p>
-      </section>
+    if (!ss.configured) syncHtml = `<p>Sync is not set up, so your data is saved only on this device.</p>`;
+    else if (!ss.signedIn) syncHtml = `<p class="muted small">Sign in with the same account on each device. Your data stays private to your account.</p><label class="lbl">Email</label><input id="au-email" type="email" autocomplete="username"><label class="lbl">Password</label><input id="au-pass" type="password" autocomplete="current-password"><div class="row gap"><button class="btn primary small" id="au-in">Sign in</button><button class="btn small" id="au-up">Create account</button></div><p id="au-msg" class="small"></p>`;
+    else syncHtml = `<p>Signed in as <b>${esc(ss.email)}</b>.</p><p class="muted small">Last synced: ${ago(ss.lastSync)}${ss.dirty ? ` · ${ss.dirty} change${ss.dirty === 1 ? "" : "s"} waiting` : ""}${ss.online ? "" : " · offline"}</p>${ss.lastError ? `<p class="bad small">Last error: ${esc(ss.lastError)}</p>` : ""}<div class="row gap"><button class="btn small" id="sy-now">Sync now</button><button class="btn small" id="au-out">Sign out</button></div>`;
+    view().innerHTML = `<h1>Settings</h1>
       <section class="card"><h2>Sync</h2>${syncHtml}</section>
-      <section class="card">
-        <h2>Backup</h2>
-        <p class="muted small">Download a copy of all your data, or restore from a copy. Restoring merges: newer entries win.</p>
-        <div class="row gap"><button class="btn small" id="bk-out">Download backup</button>
-        <label class="btn small">Restore from file<input type="file" id="bk-in" accept="application/json,.json" hidden></label></div>
-        <p id="bk-msg" class="small"></p>
-      </section>
-      <section class="card">
-        <h2>Quick Response Advisor</h2>
-        <p class="small">Ask a question by voice and get a short answer you can say aloud. Your API key is stored only on each device; saved questions sync with your account.</p>
-        <a class="btn small" href="advisor.html">Open the Advisor</a>
-        <p class="muted small">Tip: on your iPhone, open the Advisor in Safari and use Share › Add to Home Screen to give it its own icon.</p>
-      </section>
-      <section class="card">
-        <h2>Coming next</h2>
-        <ul class="small">
-          <li><b>Phase 2:</b> portfolio templates (Artifacts 1–6), AI dependency inventory, capstone workspace, Word and Excel exports.</li>
-          <li><b>Phase 3 (remaining):</b> guided learning assistant for readings, self-checks and teach-backs.</li>
-        </ul>
-      </section>
-      <p class="muted small center">${esc(P.version)}</p>`;
-
-    $("#st-start").addEventListener("change", e => { S.update("settings:main", { startDate: e.target.value }); renderSettings(); renderNav(); });
-    $("#bk-out").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(S.exportAll(), null, 2)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `ai-risk-backup-${today()}.json`; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      <section class="card"><h2>Exports</h2><p class="small muted">Word and Excel, so outputs can be edited.</p><div id="exports">${window.Exports ? window.Exports.html() : `<p class="small muted">Exports arrive in build phase 4.</p>`}</div></section>
+      <section class="card"><h2>Backup</h2><p class="muted small">Download a copy of all your data, or restore from a copy. Restoring merges: newer entries win. A reminder: back up after each unit.</p><div class="row gap"><button class="btn small" id="bk-out">Download backup</button><label class="btn small">Restore from file<input type="file" id="bk-in" accept="application/json,.json" hidden></label></div><p id="bk-msg" class="small"></p></section>
+      <section class="card"><h2>Flags (${flags.length})</h2><p class="small muted">Questions or screens you flagged as looking wrong. Export them with your progress so the content can be fixed.</p>${flags.map(f => `<p class="small"><b>${esc(f.data.kind)}</b> ${esc(f.data.unit)} · ${esc(f.data.context)}${f.data.note ? ` — <i>${esc(f.data.note)}</i>` : ""} <button class="link small" data-act="unflag" data-k="${esc(f.id)}">Remove</button></p>`).join("")}<button class="btn small" id="fl-out">Export progress and flags</button></section>
+      <section class="card"><h2>Quick Response Advisor</h2><p class="small">A quick reference: ask a general question by voice and get a short answer you can say aloud. Only general, non-confidential questions: no employer, customer or vendor details. Your API key is stored only on each device.</p><a class="btn small" href="advisor.html">Open the Advisor</a></section>
+      <section class="card"><h2>What is stored</h2><p class="small">Learning progress, quiz answers and confidence ratings, review-ladder state, reflections, leadership briefs, Quick Response records, and artifacts about the fictional DocAssist case. No company examples or confidential data.</p></section>
+      <p class="muted small center">${esc(P.version)} · build ${esc(P.build)}</p>`;
+    $("#bk-out").addEventListener("click", () => download(new Blob([JSON.stringify(S.exportAll(), null, 2)], { type: "application/json" }), `ai-risk-backup-${E.today()}.json`));
+    $("#fl-out").addEventListener("click", () => {
+      const prog = P.units.map(u => ({ unit: u.code, level: E.level(u.id), build: E.buildDone(u.id), scenesSeen: [...E.sceneSeen(u.id)] }));
+      download(new Blob([JSON.stringify({ exported: new Date().toISOString(), build: P.build, progress: prog, readiness: E.readiness(), flags: flags.map(f => f.data) }, null, 2)], { type: "application/json" }), `ai-risk-progress-flags-${E.today()}.json`);
     });
-    $("#bk-in").addEventListener("change", e => {
-      const f = e.target.files[0]; if (!f) return;
-      f.text().then(t => { const n = S.importAll(JSON.parse(t)); $("#bk-msg").textContent = `Restored ${n} entr${n === 1 ? "y" : "ies"}.`; })
-        .catch(err => { $("#bk-msg").textContent = "Could not restore: " + err.message; });
-    });
+    $("#bk-in").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { const n = S.importAll(JSON.parse(t)); $("#bk-msg").textContent = `Restored ${n} entr${n === 1 ? "y" : "ies"}.`; }).catch(err => { $("#bk-msg").textContent = "Could not restore: " + err.message; }); });
     if ($("#au-in")) {
       const msg = t => { $("#au-msg").textContent = t; };
-      $("#au-in").addEventListener("click", () => S.signIn($("#au-email").value.trim(), $("#au-pass").value).then(() => renderSettings()).catch(e => msg(e.message)));
-      $("#au-up").addEventListener("click", () => S.signUp($("#au-email").value.trim(), $("#au-pass").value)
-        .then(needsConfirm => { if (needsConfirm) msg("Check your email to confirm the account, then sign in."); else renderSettings(); })
-        .catch(e => msg(e.message)));
+      $("#au-in").addEventListener("click", () => S.signIn($("#au-email").value.trim(), $("#au-pass").value).then(renderSettings).catch(e => msg(e.message)));
+      $("#au-up").addEventListener("click", () => S.signUp($("#au-email").value.trim(), $("#au-pass").value).then(c => { if (c) msg("Check your email to confirm the account, then sign in."); else renderSettings(); }).catch(e => msg(e.message)));
     }
     if ($("#sy-now")) $("#sy-now").addEventListener("click", () => S.sync().then(renderSettings));
     if ($("#au-out")) $("#au-out").addEventListener("click", () => S.signOut().then(renderSettings));
+    if (window.Exports) window.Exports.bind();
   }
+  function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  window.AppDownload = download;
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", e => {
+    const el = e.target.closest("[data-act]"); if (!el) return;
+    const d = el.dataset, act = d.act, uid = d.u, L = Number(d.l);
+    if (act === "jump") { const sec = d.sec; setTimeout(() => { const t = document.getElementById("sec-" + sec); if (t) t.scrollIntoView({ behavior: "smooth" }); }, 60); return; }
+    if (act === "scstep") { sceneMove(uid, Number(d.v)); sceneRefresh(uid); }
+    else if (act === "scpick") { UI.scPick[uid] = Number(d.v); sceneRefresh(uid); }
+    else if (act === "scact") { const a = UI.scAct[uid] || (UI.scAct[uid] = {}); if (a[d.aid]) return; a[d.aid] = "typing"; sceneRefresh(uid); setTimeout(() => { a[d.aid] = "done"; sceneRefresh(uid); }, 900); }
+    else if (act === "sctry") { const sc = C[uid].scene; UI.scPick[uid] = null; UI.scAct[uid] = {}; UI.scStep[uid] = pauseIdx(sc); sceneRefresh(uid); }
+    else if (act === "screplay") { UI.scPick[uid] = null; UI.scAct[uid] = {}; UI.scStep[uid] = 0; sceneRefresh(uid); }
+    else if (act === "start") { E.startAttempt(uid, L); rerender(); const t = document.getElementById("lvl-" + L); if (t) t.scrollIntoView({ behavior: "smooth" }); }
+    else if (act === "pick") { (UI.pend[uid + L] || (UI.pend[uid + L] = {}))[d.q] = Number(d.v); rerender(); }
+    else if (act === "conf") { const pk = (UI.pend[uid + L] || {})[d.q]; if (pk == null) return; const res = E.answer(uid, L, d.q, pk, d.v); delete UI.pend[uid + L][d.q]; if (res && res.done) UI.showDone[uid + L] = E.lastDone(uid, L).at; rerender(); }
+    else if (act === "close") { delete UI.showDone[uid + L]; rerender(); }
+    else if (act === "ack") { E.ackPrimer(uid, Number(d.l)); toast("Primer reviewed. You can try again."); rerender(); }
+    else if (act === "crit") { const bs = E.buildState(uid), ch = Object.assign({}, bs.checks); ch[d.i] = el.checked; E.setBuild(uid, { checks: ch }); rerender(); }
+    else if (act === "done") { E.setBuild(uid, { done: true, at: new Date().toISOString() }); toast("Build step self-checked"); rerender(); }
+    else if (act === "undone") { E.setBuild(uid, { done: false }); rerender(); }
+    else if (act === "rowadd") { const rows = E.artRows(d.a).concat([{ id: d.a + "-" + Date.now().toString(36), unit: d.u }]); E.setArtRows(d.a, rows); rerender(); }
+    else if (act === "rowdel") { if (!confirm("Remove this row?")) return; E.setArtRows(d.a, E.artRows(d.a).filter(r => r.id !== d.r)); rerender(); }
+    else if (act === "flagopen") { UI.flagOpen = d.k; UI.flagDraft = ""; rerender(); }
+    else if (act === "flagcancel") { UI.flagOpen = null; rerender(); }
+    else if (act === "flagsave") { saveFlag(d.k); rerender(); }
+    else if (act === "unflag") { S.remove(d.k); rerender(); }
+    else if (act === "rvshow") { UI.revShow[d.k] = true; rerender(); }
+    else if (act === "rv") { E.answerReview(d.k, d.ok === "1"); delete UI.revShow[d.k]; rerender(); }
+    else if (act === "rvpick") { UI.revShow[d.k] = Number(d.v); rerender(); }
+    else if (act === "rvnext") { E.answerReview(d.k, d.ok === "1"); delete UI.revShow[d.k]; rerender(); }
+    else if (act === "newset") { const k = E.startSet(); location.hash = "#/set/" + encodeURIComponent(k); }
+    else if (act === "rdpick") { UI.rdPend[d.q] = Number(d.v); rerender(); }
+    else if (act === "rdlock") { E.answerSet(d.k, d.q, UI.rdPend[d.q]); delete UI.rdPend[d.q]; rerender(); }
+  });
+  const debounce = {};
+  function later(key, fn) { clearTimeout(debounce[key]); debounce[key] = setTimeout(fn, 400); }
+  document.addEventListener("input", e => {
+    const el = e.target, d = el.dataset || {}, act = d.act; if (!act) { if (el.id === "flag-note") UI.flagDraft = el.value; return; }
+    if (act === "fld") later("f" + d.a + d.s + d.k, () => E.setArtField(d.a, d.s, d.k, el.value));
+    else if (act === "cell") later("c" + d.r + d.k, () => { const rows = E.artRows(d.a).map(r => r.id === d.r ? Object.assign({}, r, { [d.k]: el.value }) : r); E.setArtRows(d.a, rows); });
+    else if (act === "reflect") later("r" + d.u, () => S.set("v5:reflect:" + d.u, { text: el.value, at: new Date().toISOString() }));
+    else if (act === "explain") later("x" + d.u, () => S.set("v5:explain:" + d.u, { text: el.value, at: new Date().toISOString() }));
+    else if (act === "brief") later("b" + d.p, () => S.set("v5:brief:" + d.p, { text: el.value, at: new Date().toISOString() }));
+  });
+  document.addEventListener("change", e => {
+    const el = e.target, d = el.dataset || {};
+    if (d.act === "selfrate") { const st = settings(), self = Object.assign({}, st.self); if (el.value === "") delete self[d.u]; else self[d.u] = Number(el.value); S.set("v5:settings", Object.assign({}, st, { self })); }
+  });
+  document.addEventListener("keydown", e => {
+    const sc = e.target.closest && e.target.closest("#scene"); if (!sc || e.target.tagName === "TEXTAREA") return;
+    const uid = route()[1]; if (e.key === "ArrowRight") { sceneMove(uid, 1); sceneRefresh(uid); } else if (e.key === "ArrowLeft") { sceneMove(uid, -1); sceneRefresh(uid); }
+  });
 
   /* ---------- boot ---------- */
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => render());
   S.onChange(kind => {
     if (kind === "status") { renderSyncChip(); return; }
     if (kind === "local") { renderNav(); return; }
-    // Data arrived from another device, a restore, or sign-in changed: refresh the page unless you're mid-typing.
-    const a = document.activeElement;
-    const typing = a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT");
-    if (!typing) { const y = window.scrollY; renderBody(); window.scrollTo(0, y); } else renderNav();
+    const a = document.activeElement, typing = a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT");
+    if (!typing) rerender(); else renderNav();
   });
-  function renderBody() {
-    const [r, a] = route();
-    if (r === "roadmap") renderRoadmap(); else if (r === "week") renderWeek(parseInt(a, 10) || 1); else if (r === "ref") { renderNav(); return; }
-    else if (r === "review") renderReview(); else if (r === "competency") renderCompetency();
-    else if (r === "settings") renderSettings(); else renderHome();
-    renderNav();
-  }
   S.initSync();
   render();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
