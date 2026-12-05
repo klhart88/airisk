@@ -125,6 +125,7 @@
     let h = due ? `<div class="notice small">${due} review item${due === 1 ? "" : "s"} due. <a href="#/review">Do a light review first</a> (a few minutes).</div>` : "";
     h += `<section class="card" id="primer"><div class="eyebrow">Primer</div>${u.verified ? `<div class="notice small">${esc(u.verified)}</div>` : ""}${(u.primer || []).map((s, si) => `<div class="sec" id="sec-${si}"><h2>${esc(s.h)}</h2><div class="prose">${s.body}</div></div>`).join("")}</section>`;
     h += sceneHTML(u);
+    h += captureHTML(u);
     if ((u.refs || []).length) h += `<section class="card"><h3>Go deeper (optional)</h3><ul class="small">${u.refs.map(r => `<li>${r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>` : esc(r.t)}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ""}</li>`).join("")}</ul><p class="small muted">Recheck links and versions at the start of each unit.</p></section>`;
     h += `<p><a class="btn primary" href="#/u/${u.id}/practice">Next: Practice →</a></p>`;
     return h;
@@ -185,7 +186,8 @@
     const nx = Math.max(0, Math.min(n - 1, cur + delta)); UI.scStep[id] = nx;
     if (path[nx].end && delta > 0) E.sceneEnded(id, UI.scPick[id]);
   }
-  function sceneRefresh(id) { const el = $("#scene"); if (!el) return rerender(); el.outerHTML = sceneHTML(E.unit(id)); const n = $("#scene"); if (n) n.focus({ preventScroll: true }); }
+  function sceneRefresh(id) { const el = $("#scene"); if (!el) return rerender(); el.outerHTML = sceneHTML(E.unit(id)); const n = $("#scene"); if (n) n.focus({ preventScroll: true });
+    const cap = document.querySelector(".capture"); if (cap && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.act === "note")) cap.outerHTML = captureHTML(E.unit(id)); }
 
   /* ---------- Practice: questions to ask + leveled quiz ---------- */
   const WHO = { vendor: "Vendor", owner: "Business owner", leadership: "Leadership" };
@@ -252,11 +254,68 @@
     return h + `</div>`;
   }
 
+
+  /* ---------- Capture as you go: notes from the scene become the Build draft ---------- */
+  const noteKey = id => "v5:note:" + id;
+  const notes = id => S.get(noteKey(id), {}) || {};
+  function fieldLabel(art, k) { const a = A[art]; if (a.kind === "rows") return (a.columns.find(c => c[0] === k) || [k, k])[1]; for (const s2 of a.sections) { const f = s2.fields.find(x => x[0] === k); if (f) return f[1]; } return k; }
+  /* Fields a unit's scene informs: the content's "capture" list if given, else up to 4 doc fields
+     (worked-example fields first) plus one notes box per rows part. Keys: "a1:docassist:field" or "rows:a2". */
+  function captureList(u) {
+    if (Array.isArray(u.capture)) return u.capture;
+    const out = [];
+    [].concat(u.build || []).forEach(p => {
+      if (p.rows) { out.push("rows:" + p.art); return; }
+      const ex = Object.keys(p.example || {}), order = ex.concat(p.fields.filter(f => !ex.includes(f)));
+      order.slice(0, 4).forEach(f => out.push(`${p.art}:${p.subject || "docassist"}:${f}`));
+    });
+    return out.slice(0, 6);
+  }
+  function captureMeta(u, key) {
+    const parts = [].concat(u.build || []);
+    if (key.startsWith("rows:")) { const art = key.slice(5), p = parts.find(x => x.rows && x.art === art) || {}; return { label: `Artifact ${A[art].n}: what you'd record as rows (${A[art].title})`, prompt: p.title ? `${p.title}. Note each risk, control or item you noticed, one per line.` : "Note what you noticed, one per line." }; }
+    const [art, subj, f] = key.split(":"), p = parts.find(x => !x.rows && x.art === art && (x.subject || "docassist") === subj) || {};
+    return { label: fieldLabel(art, f), prompt: (p.prompt || {})[f] || "" };
+  }
+  function captureHTML(u) {
+    const keys = captureList(u); if (!keys.length || !u.scene) return "";
+    const seen = E.sceneSeen(u.id).size, n = notes(u.id);
+    if (!seen) return `<section class="card capture"><div class="eyebrow">Note it for your intake</div><p class="small muted">Play the scene to the end. Then note what it revealed here; your notes become the starting draft in the Build step.</p></section>`;
+    return `<section class="card capture" id="capture"><div class="eyebrow">Note it for your intake</div><h3 style="margin-top:2px">What did the scene reveal?</h3><p class="small muted">Jot down what you'd record while it's fresh. Rough notes are fine. They're copied into the Build step's draft when you reach L2, where you refine and finish them.</p>
+      ${keys.map(k => { const m = captureMeta(u, k); return `<div class="fld"><label class="lbl" for="n-${esc(k)}"><b>${esc(m.label)}</b></label>${m.prompt ? `<p class="guide">${esc(m.prompt)}</p>` : ""}<textarea id="n-${esc(k)}" data-act="note" data-u="${u.id}" data-k="${esc(k)}" rows="2">${esc((n[k] || {}).text || "")}</textarea></div>`; }).join("")}
+      <p class="small muted">Saved as you type. Replay the scene and try the other endings: they reveal different facts.</p></section>`;
+  }
+  /* Copy notes into empty draft fields once the learner can draft (L2). */
+  function copyNotes(u) {
+    if (E.level(u.id) < 2) return;
+    const n = notes(u.id); let changed = false;
+    Object.keys(n).forEach(k => {
+      const v = n[k]; if (!v || v.copied || !(v.text || "").trim() || k.startsWith("rows:")) return;
+      const [art, subj, f] = k.split(":"); if (!(E.artDoc(art, subj)[f] || "").trim()) E.setArtField(art, subj, f, v.text.trim());
+      n[k] = Object.assign({}, v, { copied: true }); changed = true;
+    });
+    if (changed) S.set(noteKey(u.id), n);
+  }
+  /* The case file: what the scene showed, so the Build step is open-book. */
+  function caseFileHTML(u) {
+    const sc = u.scene; if (!sc) return "";
+    const pi = pauseIdx(sc), seen = E.sceneSeen(u.id), docs = [];
+    sc.beats.slice(0, pi).forEach(b => { if (b.action && b.action.a) docs.push([b.action.label, b.action.a]); });
+    const ends = sc.beats[pi].options.map(o => { const d2 = []; o.branch.forEach(b => { if (b.action && b.action.a) d2.push([b.action.label, b.action.a]); }); return { o, d2 }; });
+    const n = notes(u.id), rowNotes = Object.keys(n).filter(k => k.startsWith("rows:") && (n[k].text || "").trim());
+    return `<section class="card casefile"><div class="eyebrow">Case file · ${esc(sc.title)}</div><p class="small">${esc(sc.intro)}</p>
+      ${docs.map(([l, a]) => `<p class="small"><b>${esc(l)}:</b> ${esc(a)}</p>`).join("")}
+      ${ends.map(({ o, d2 }) => `<div class="cf-end"><span class="tag l${o.lv}">L${o.lv}</span> ${seen.has(o.lv) ? `<span class="small">${esc(o.outcome)}</span>${d2.map(([l, a]) => `<p class="small"><b>${esc(l)}:</b> ${esc(a)}</p>`).join("")}` : `<span class="small muted">Not seen yet. <a href="#/u/${u.id}/learn" data-act="jumpscene">Replay the scene</a> and pick the L${o.lv} question to add it here.</span>`}</div>`).join("")}
+      ${rowNotes.map(k => `<div class="fld"><b class="small">Your notes · ${esc(captureMeta(u, k).label)}</b><p class="small" style="white-space:pre-wrap">${esc(n[k].text)}</p></div>`).join("")}
+      ${seen.size ? "" : `<p class="small muted">Play the scene in Learn first; its facts appear here.</p>`}</section>`;
+  }
   /* ---------- Build step ---------- */
   function buildHTML(u) {
+    copyNotes(u);
     const id = u.id, lv = E.level(id), parts = [].concat(u.build || []), bs = E.buildState(id);
     let h = `<section class="card"><div class="eyebrow">Build step · unlocked by your level (now L${lv})</div><h2>${esc(u.buildTitle || "Build step")}</h2>
-      <p class="small muted">L1 opens the field guide. L2 adds the guided prompts so you can draft each field for DocAssist. L3 adds the criteria checklist; when every item is checked, the section is self-checked done. The app records the checklist; it doesn't judge the content.</p></section>`;
+      <p class="small muted">The case file below is open-book: use it. L1 opens the field guide. L2 adds the guided prompts, and your scene notes are copied in as a starting draft. L3 adds the criteria checklist; when every item is checked, the section is self-checked done. The app records the checklist; it doesn't judge the content.</p></section>`;
+    h += caseFileHTML(u);
     if (lv < 1) return h + `<div class="lockbox">Reach L1 in the quiz to open the field guide.</div>`;
     parts.forEach((p, pi) => { h += p.rows ? rowsBuildHTML(u, p, pi, lv) : docBuildHTML(u, p, pi, lv); });
     if (lv >= 3) {
@@ -426,6 +485,7 @@
   document.addEventListener("click", e => {
     const el = e.target.closest("[data-act]"); if (!el) return;
     const d = el.dataset, act = d.act, uid = d.u, L = Number(d.l);
+    if (act === "jumpscene") { setTimeout(() => { const t = document.getElementById("scene"); if (t) t.scrollIntoView({ behavior: "smooth" }); }, 60); return; }
     if (act === "jump") { const sec = d.sec; setTimeout(() => { const t = document.getElementById("sec-" + sec); if (t) t.scrollIntoView({ behavior: "smooth" }); }, 60); return; }
     if (act === "scstep") { sceneMove(uid, Number(d.v)); sceneRefresh(uid); }
     else if (act === "scpick") { UI.scPick[uid] = Number(d.v); sceneRefresh(uid); }
@@ -462,6 +522,7 @@
     const el = e.target, d = el.dataset || {}, act = d.act; if (!act) { if (el.id === "flag-note") UI.flagDraft = el.value; return; }
     if (act === "fld") later("f" + d.a + d.s + d.k, () => E.setArtField(d.a, d.s, d.k, el.value));
     else if (act === "cell") later("c" + d.r + d.k, () => { const rows = E.artRows(d.a).map(r => r.id === d.r ? Object.assign({}, r, { [d.k]: el.value }) : r); E.setArtRows(d.a, rows); });
+    else if (act === "note") later("n" + d.u + d.k, () => { const n = notes(d.u), cur = n[d.k] || {}; n[d.k] = Object.assign({}, cur, { text: el.value, at: new Date().toISOString() }); S.set(noteKey(d.u), n); });
     else if (act === "reflect") later("r" + d.u, () => S.set("v5:reflect:" + d.u, { text: el.value, at: new Date().toISOString() }));
     else if (act === "explain") later("x" + d.u, () => S.set("v5:explain:" + d.u, { text: el.value, at: new Date().toISOString() }));
     else if (act === "brief") later("b" + d.p, () => S.set("v5:brief:" + d.p, { text: el.value, at: new Date().toISOString() }));

@@ -251,3 +251,5 @@ main.wide { max-width: 960px; }
 .kqwho { display: block; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); font-weight: 600; }
 .kqsit { display: block; margin: 2px 0 6px; } .kq .ask { display: block; font-weight: 600; border-left: 3px solid var(--l3); padding-left: 10px; }
 .kqbtn { font-size: .82rem; }
+.capture { border-left: 4px solid var(--l2); } .casefile { border-left: 4px solid var(--accent); }
+.cf-end { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--line); }
