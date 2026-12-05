@@ -122,7 +122,7 @@ UNIT = {
        "action": {"aid": "scope", "label": "Show the EU pilot scope", "note": True,
                   "a": "EU pilot scope (draft): 1. Summarize claim and hardship documents. 2. Recommend a next step on hardship requests. 3. New for the EU: flag health-policy customers for premium review at renewal, based on claim history and conditions mentioned in their documents."}},
       {"who": "elena", "say": "Point 3 was underwriting's idea. It saves them hours at renewal."},
-      {"cap": "You ask DocAssist what the flag is based on.",
+      {"cap": "You ask DocAssist what the flag is based on.", "note": ["rows:a2"],
        "action": {"aid": "flag", "label": "Ask DocAssist about the flag", "q": "What does the premium-review flag use, and what does it output?",
                   "a": "Inputs: medical conditions extracted from customer documents, claim frequency, hardship indicators. Output per customer: \"Recommend premium review: elevated risk profile.\" Underwriter accepts or dismisses the flag."}},
       {"who": "raj", "say": "And an underwriter makes the final call, so it can't be high-risk."},
@@ -133,7 +133,7 @@ UNIT = {
          "branch": [
            {"who": "raj", "say": "It was August 2026. I'm fairly sure it's 2027 now."},
            {"who": "elena", "say": "So we've got a year. Let's launch everything and sort out the paperwork later."},
-           {"cap": "The pilot launches with all three functions. Two months later, an internal audit note lands.",
+           {"cap": "The pilot launches with all three functions. Two months later, an internal audit note lands.", "note": ["rows:a2", "rows:a3"],
             "action": {"aid": "audit", "label": "Show the audit note", "note": True,
                        "a": "Internal audit: the EU pilot includes a premium-review flag based on customers' health conditions. No AI Act classification on file. No assessment of whether Annex III point 5(c) applies, no deployer duties planned, no fundamental rights impact assessment. GDPR basis for using health data in pricing not documented."}},
            {"who": "elena", "say": "We knew the date. We never asked what it applied to."}
@@ -144,7 +144,7 @@ UNIT = {
            {"who": "raj", "say": "Summaries aren't on Annex III. The flag... is health-insurance risk assessment, I suppose."},
            {"who": "you", "say": "Yes: point 5(c), risk assessment and pricing in health insurance. The summaries on their own aren't Annex III."},
            {"who": "elena", "say": "Then the high-risk deadline is August 2026. We're already late!"},
-           {"cap": "A week of escalation follows before legal replies.",
+           {"cap": "A week of escalation follows before legal replies.", "note": ["rows:a2", "rows:a3"],
             "action": {"aid": "legal", "label": "Show legal's reply", "note": True,
                        "a": "Legal: Stand-alone Annex III obligations now apply from 2 December 2027 (Regulation (EU) 2026/1744, in force 27 July 2026). Still open: does the company become a provider by adding this use (Article 25)? If deployer: Article 26 duties and an Article 27 fundamental rights impact assessment are required."}}
          ]},
@@ -152,10 +152,10 @@ UNIT = {
          "outcome": "Your L3 question settled the classification first: the premium flag is Annex III 5(c) and profiles customers, so Article 6(3) can't remove it. Then the roles and the date: the vendor as provider, the company as deployer with Article 26 duties and a fundamental rights impact assessment, from 2 December 2027 under Regulation (EU) 2026/1744.",
          "branch": [
            {"who": "raj", "say": "The flag scores customers on their conditions and claims. I can't call that a narrow procedural task."},
-           {"who": "you", "say": "Then it's Annex III 5(c), and because it profiles people, Article 6(3) can't take it out. If the vendor offers it as a product feature, they're the provider and we're the deployer: Article 26 duties and an Article 27 fundamental rights impact assessment. Stand-alone Annex III obligations apply from 2 December 2027 under the Omnibus."},
+           {"who": "you", "say": "Then it's Annex III 5(c), and because it profiles people, Article 6(3) can't take it out. If the vendor offers it as a product feature, they're the provider and we're the deployer: Article 26 duties and an Article 27 fundamental rights impact assessment. Stand-alone Annex III obligations apply from 2 December 2027 under the Omnibus.", "note": ["rows:a2", "rows:a3"]},
            {"who": "elena", "say": "And the summaries and hardship recommendations?"},
-           {"who": "you", "say": "Not Annex III on their own. But GDPR applies to the health data today, and AI literacy has applied since February 2025. We can launch those two functions now and decide on the flag separately."},
-           {"cap": "The EU pilot goes ahead with summaries and hardship recommendations. The premium flag gets its own classification record, a deployer-duty plan, and a dated note to recheck the timetable."}
+           {"who": "you", "say": "Not Annex III on their own. But GDPR applies to the health data today, and AI literacy has applied since February 2025. We can launch those two functions now and decide on the flag separately.", "note": ["rows:a2"]},
+           {"cap": "The EU pilot goes ahead with summaries and hardship recommendations. The premium flag gets its own classification record, a deployer-duty plan, and a dated note to recheck the timetable.", "note": ["rows:a3"]}
          ]}
       ]},
       {"end": True, "takeaway": "Classify before you date. Decide whether each function is prohibited, Annex III or Annex I, and whether Article 6(3) applies; then name the roles; only then pick the date, from current law, with its review date.",

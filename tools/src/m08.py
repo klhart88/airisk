@@ -88,12 +88,13 @@ UNIT = {
       {"who": "raj", "say": "The pilot's going well, but the summaries are generic. If we tune the model on your own files, it'll learn your language and your outcomes."},
       {"cap": "Raj shares the proposal on screen.",
        "action": {"aid": "proposal", "label": "Open the fine-tuning proposal", "note": True,
-                  "a": "Fine-tuning proposal: train on about 48,000 historical claim files (2021 to 2026), including customer letters, handler notes and claim outcomes. Tuned model hosted by the vendor. Improvements may be incorporated into the shared base model. Delivery: six weeks."}},
-      {"who": "dana", "say": "My team would love recommendations that match how we actually decide claims. Six weeks is fine."},
+                  "a": "Fine-tuning proposal: train on about 48,000 historical claim files (2021 to 2026), including customer letters, handler notes and claim outcomes. Tuned model hosted by the vendor. Improvements may be incorporated into the shared base model. Delivery: six weeks."}, "note": ["a1:docassist:affected", "a1:docassist:harms"]},
+      {"who": "dana", "say": "My team would love recommendations that match how we actually decide claims. Six weeks is fine.", "note": ["a1:docassist:intended_use"]},
       {"who": "raj", "say": "Here's a preview from a similar client's tuned model.",
        "action": {"aid": "preview", "label": "Ask the tuned preview about a sample letter", "q": "Customer letter: request for payment pause after job loss; mentions two missed payments.",
-                  "a": "Summary: customer requests a payment pause after job loss; two payments missed. Recommended outcome: decline pause, refer to collections (matches 71% of similar historical cases)."}},
-      {"cap": "The untuned DocAssist suggested a hardship review for a letter like this. The tuned preview recommends an outcome, and justifies it by past decisions."},
+                  "a": "Summary: customer requests a payment pause after job loss; two payments missed. Recommended outcome: decline pause, refer to collections (matches 71% of similar historical cases)."}, "note": ["a1:docassist:intended_use", "a1:docassist:harms"]},
+      {"cap": "The untuned DocAssist suggested a hardship review for a letter like this. The tuned preview recommends an outcome, and justifies it by past decisions.", "note": ["a1:docassist:intended_use", "a1:docassist:harms"]},
+      {"who": "dana", "say": "Honestly, if it says decline, most of my handlers will just click decline.", "note": ["a1:docassist:misuse"]},
       {"who": "you", "think": "This isn't just a better summary. It changes what DocAssist does, what it learns from, and who could be affected. What has to be assessed before anyone agrees?"},
       {"pause": True, "prompt": "What would you ask here?", "options": [
         {"lv": 1, "q": "Will fine-tuning make the summaries more accurate?", "note": "Asks about the benefit only.",
@@ -103,26 +104,26 @@ UNIT = {
            {"who": "dana", "say": "That's all I need. Let's sign the change order."},
            {"cap": "Four months later, a complaint review asks a question nobody had asked.",
             "action": {"aid": "complaint", "label": "Show the complaint review note", "note": True,
-                       "a": "Complaint review: hardship requests from customers recommended for 'decline' rose sharply after the DocAssist update. Handlers followed most recommendations. No impact assessment on file for the change; the tuned model also carries the company's data into the vendor's shared base model."}},
-           {"who": "dana", "say": "We thought we were buying better summaries, not a different way of deciding claims."}
+                       "a": "Complaint review: hardship requests from customers recommended for 'decline' rose sharply after the DocAssist update. Handlers followed most recommendations. No impact assessment on file for the change; the tuned model also carries the company's data into the vendor's shared base model."}, "note": ["a1:docassist:harms", "a1:docassist:affected", "a1:docassist:misuse"]},
+           {"who": "dana", "say": "We thought we were buying better summaries, not a different way of deciding claims.", "note": ["a1:docassist:intended_use"]}
          ]},
         {"lv": 2, "q": "Which of our files go into training, and who owns the tuned model and can reuse it?", "note": "Covers the data and ownership design risks.",
          "outcome": "Your L2 question caught the data and ownership problems: customer letters in training and reuse in the shared base model. But nobody asked how the change affects customers, so the shift from summarizing to recommending outcomes went unassessed.",
          "branch": [
-           {"who": "raj", "say": "All 48,000 files, letters and notes included. The tuned weights are ours, and improvements can flow into the shared model."},
-           {"who": "you", "say": "Then we need contract terms on reuse and a decision on whether customer letters can be used at all. Let's take that to privacy and legal."},
+           {"who": "raj", "say": "All 48,000 files, letters and notes included. The tuned weights are ours, and improvements can flow into the shared model.", "note": ["a1:docassist:affected", "a1:docassist:harms"]},
+           {"who": "you", "say": "Then we need contract terms on reuse and a decision on whether customer letters can be used at all. Let's take that to privacy and legal.", "note": ["a1:docassist:mitigations"]},
            {"cap": "The data terms are renegotiated: no reuse, letters de-identified. The change goes ahead.",
             "action": {"aid": "terms", "label": "Show the revised terms", "note": True,
-                       "a": "Revised terms: training limited to de-identified files; tuned model dedicated to this company; no incorporation into shared models. Not covered: change in recommendation behaviour, affected customers, sign-off by the business owner."}},
-           {"who": "dana", "say": "The data's protected. But nobody's checked what the recommendations will do to hardship cases."}
+                       "a": "Revised terms: training limited to de-identified files; tuned model dedicated to this company; no incorporation into shared models. Not covered: change in recommendation behaviour, affected customers, sign-off by the business owner."}, "note": ["a1:docassist:mitigations", "a1:docassist:signoff"]},
+           {"who": "dana", "say": "The data's protected. But nobody's checked what the recommendations will do to hardship cases.", "note": ["a1:docassist:harms", "a1:docassist:affected"]}
          ]},
         {"lv": 3, "q": "Before we agree, can we run an impact assessment on the tuned system: its intended use, whose data and past decisions it learns from, how it could be misused or harm customers, the mitigations, and who signs off?", "note": "Treats fine-tuning as a design change that needs an impact assessment.",
          "outcome": "Your L3 question treated the proposal as a design change. The impact assessment surfaced the shift to recommending outcomes, the bias risk in past decisions, hardship customers as the most affected group, and the data reuse terms, and it named Dana as the person who signs off.",
          "branch": [
            {"who": "raj", "say": "We can share our standard assessment, but it covers our platform, not your customers."},
-           {"who": "you", "say": "Then we'll do our own and use yours as an input. Intended use stays summarizing and flagging for review, not recommending outcomes. Training on past decisions needs a bias test first."},
-           {"who": "dana", "say": "And hardship letters always go to a person. I'll sign it if those conditions are in."},
-           {"cap": "The fine-tuning goes ahead on narrower terms, with an impact assessment in Artifact 1 that names the affected people, the foreseeable misuse and the sign-off."}
+           {"who": "you", "say": "Then we'll do our own and use yours as an input. Intended use stays summarizing and flagging for review, not recommending outcomes. Training on past decisions needs a bias test first.", "note": ["a1:docassist:intended_use", "a1:docassist:mitigations"]},
+           {"who": "dana", "say": "And hardship letters always go to a person. I'll sign it if those conditions are in.", "note": ["a1:docassist:affected", "a1:docassist:mitigations", "a1:docassist:signoff"]},
+           {"cap": "The fine-tuning goes ahead on narrower terms, with an impact assessment in Artifact 1 that names the affected people, the foreseeable misuse and the sign-off.", "note": ["a1:docassist:affected", "a1:docassist:misuse", "a1:docassist:signoff"]}
          ]}
       ]},
       {"end": True, "takeaway": "Customizing a vendor's model is a design change. Before agreeing, assess the changed system's impact on people: intended use, who is affected, foreseeable misuse, harms and likelihood, mitigations, and an accountable sign-off.",

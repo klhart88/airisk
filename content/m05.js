@@ -65,6 +65,9 @@ window.UNIT_CONTENT["m05"] = {
    {
     "who": "priya",
     "say": "I matched letters that ask for the same thing, a payment pause after illness or job loss. DocAssist's recommendation changes with the customer's postcode.",
+    "note": [
+     "rows:a2"
+    ],
     "action": {
      "aid": "analysis",
      "label": "Show the outcome analysis",
@@ -95,7 +98,10 @@ window.UNIT_CONTENT["m05"] = {
    },
    {
     "who": "you",
-    "think": "No protected field, but postcode can stand in for one. Reviewers accept 96%. And the explanation points back to past decisions in that region."
+    "think": "No protected field, but postcode can stand in for one. Reviewers accept 96%. And the explanation points back to past decisions in that region.",
+    "note": [
+     "rows:a2"
+    ]
    },
    {
     "pause": true,
@@ -117,6 +123,9 @@ window.UNIT_CONTENT["m05"] = {
        },
        {
         "cap": "The pilot is extended unchanged. Four months later a complaint arrives.",
+        "note": [
+         "rows:a2"
+        ],
         "action": {
          "aid": "complaint",
          "label": "Show the complaint summary",
@@ -146,6 +155,9 @@ window.UNIT_CONTENT["m05"] = {
        },
        {
         "cap": "The test is scheduled. The contract is checked a week later.",
+        "note": [
+         "rows:a2"
+        ],
         "action": {
          "aid": "contract",
          "label": "Show the contract clause",
@@ -175,7 +187,10 @@ window.UNIT_CONTENT["m05"] = {
        },
        {
         "who": "you",
-        "say": "Then three things before the pilot continues: run the group comparison with and without postcode, show reviewers the factors behind each recommendation, and add bias-testing evidence, explanation support and regulatory cooperation to the contract."
+        "say": "Then three things before the pilot continues: run the group comparison with and without postcode, show reviewers the factors behind each recommendation, and add bias-testing evidence, explanation support and regulatory cooperation to the contract.",
+        "note": [
+         "rows:a2"
+        ]
        },
        {
         "cap": "The pilot pauses the hardship recommendations in two regions while the comparison runs. The vendor agrees to a contract addendum on testing evidence and explanations."

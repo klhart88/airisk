@@ -291,7 +291,7 @@
   }
   function captureMeta(u, key) {
     const parts = [].concat(u.build || []);
-    if (key.startsWith("rows:")) { const art = key.slice(5), p = parts.find(x => x.rows && x.art === art) || {}; return { label: `Artifact ${A[art].n}: what you'd record as rows (${A[art].title})`, prompt: p.title ? `${p.title}. Note each risk, control or item you noticed, one per line.` : "Note what you noticed, one per line." }; }
+    if (key.startsWith("rows:")) { const art = key.slice(5), p = parts.find(x => x.rows && x.art === art) || {}; return { label: `Artifact ${A[art].n}: what you'd record as rows (${A[art].title})`, prompt: `${p.title ? p.title + ". " : ""}Note each item you'd record, one per line. Each line becomes a starter row in the Build step.` }; }
     const [art, subj, f] = key.split(":"), p = parts.find(x => !x.rows && x.art === art && (x.subject || "docassist") === subj) || {};
     return { label: fieldLabel(art, f), prompt: (p.prompt || {})[f] || "" };
   }
@@ -307,8 +307,16 @@
     if (E.level(u.id) < 2) return;
     const n = notes(u.id); let changed = false;
     Object.keys(n).forEach(k => {
-      const v = n[k]; if (!v || v.copied || !(v.text || "").trim() || k.startsWith("rows:")) return;
-      const [art, subj, f] = k.split(":"); if (!(E.artDoc(art, subj)[f] || "").trim()) E.setArtField(art, subj, f, v.text.trim());
+      const v = n[k]; if (!v || v.copied || !(v.text || "").trim()) return;
+      if (k.startsWith("rows:")) {
+        /* Each line of a rows note becomes a starter row in this unit's part of the table. */
+        const art = k.slice(5), part = [].concat(u.build || []).find(x => x.rows && x.art === art);
+        if (part && part.scope !== "all" && !E.artRows(art).some(r => r.unit === u.id)) {
+          const col = ["description", "risk", "control", "application"].find(c => part.cols.includes(c)) || part.cols[0];
+          const lines = v.text.split(/\n+/).map(x => x.replace(/^\s*[-*•\d.)]+\s*/, "").trim()).filter(Boolean);
+          E.setArtRows(art, E.artRows(art).concat(lines.map((t, i) => ({ id: `${art}-${Date.now().toString(36)}${i}`, unit: u.id, [col]: t }))));
+        }
+      } else { const [art, subj, f] = k.split(":"); if (!(E.artDoc(art, subj)[f] || "").trim()) E.setArtField(art, subj, f, v.text.trim()); }
       n[k] = Object.assign({}, v, { copied: true }); changed = true;
     });
     if (changed) S.set(noteKey(u.id), n);

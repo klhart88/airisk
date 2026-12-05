@@ -97,7 +97,7 @@ UNIT = {
       {"intro": True},
       {"who": "grace", "say": "DocAssist went through the full process. Security, privacy screening, contract. It's approved."},
       {"who": "dana", "say": "And it's working well. My team relies on it every day."},
-      {"cap": "The committee's question is on the screen: \"Which AI model does DocAssist use, and who approved it?\"",
+      {"cap": "The committee's question is on the screen: \"Which AI model does DocAssist use, and who approved it?\"", "note": ["rows:a3"],
        "action": {"aid": "record", "label": "Open the approval record", "note": True,
                   "a": "Application approval record, DocAssist. Security questionnaire: passed. Privacy screening: \"customer documents processed; vendor is processor.\" Contract: signed. AI section: not present. Model provider: not recorded. Approvers: IT security, privacy analyst, procurement."}},
       {"who": "grace", "say": "Our form doesn't have an AI section. The privacy analyst saw customer documents and approved it on the vendor's processor terms."},
@@ -111,7 +111,7 @@ UNIT = {
          "outcome": "Your L1 question got the provider named, but left the real gap open: nobody owns decisions about AI providers, and the approval process still can't catch the next one.",
          "branch": [
            {"who": "grace", "say": "I'll email them. We should have it by Friday."},
-           {"cap": "Friday: the vendor names a provider that isn't on the company's approved list. Nobody in the room knows whose decision that is.",
+           {"cap": "Friday: the vendor names a provider that isn't on the company's approved list. Nobody in the room knows whose decision that is.", "note": ["rows:a3"],
             "action": {"aid": "reply", "label": "Show the vendor's reply", "note": True,
                        "a": "Vendor reply: \"DocAssist uses a third-party LLM provider's current general model via API. Inputs retained 30 days for abuse monitoring.\" The provider is not on the company's approved provider list."}},
            {"who": "dana", "say": "So who decides whether that's okay? Security? Privacy? Me?"},
@@ -120,7 +120,7 @@ UNIT = {
         {"lv": 2, "q": "Is DocAssist's model provider on our approved list, and if not, who should have reviewed it?", "note": "Connects the provider to the approved ecosystem and asks about ownership.",
          "outcome": "Your L2 question tied the provider to the approved ecosystem and surfaced the ownership gap for this case. But it fixed DocAssist only: the approval form and policy still have no AI section, so the next vendor app will pass the same way.",
          "branch": [
-           {"who": "grace", "say": "It isn't on the list. Under our AI policy, the AI governance lead should review new providers."},
+           {"who": "grace", "say": "It isn't on the list. Under our AI policy, the AI governance lead should review new providers.", "note": ["rows:a3"]},
            {"who": "dana", "say": "Then let's get that review done for DocAssist now."},
            {"cap": "A provider review for DocAssist is opened and assigned. The application approval form is unchanged."},
            {"who": "grace", "say": "I've got four more vendor apps in the queue this month. Do I send them all to the AI lead, or none?"}
@@ -129,9 +129,9 @@ UNIT = {
          "outcome": "Your L3 question covered the DocAssist case and the process gap behind it: named owners for the provider, data and access decisions, and an AI section in the approval form that routes them. Each became a row in Artifact 3.",
          "branch": [
            {"who": "grace", "say": "Right now nobody owns them. The form just asks security, privacy and procurement questions."},
-           {"who": "you", "say": "Then the AI governance lead owns provider decisions, with an exception path for anything off the approved list. Privacy owns what data goes to the provider. The business owner owns the use and the human review. And the form gets an AI section that asks which providers and models are used."},
+           {"who": "you", "say": "Then the AI governance lead owns provider decisions, with an exception path for anything off the approved list. Privacy owns what data goes to the provider. The business owner owns the use and the human review. And the form gets an AI section that asks which providers and models are used.", "note": ["rows:a3"]},
            {"who": "dana", "say": "And I'm accountable for how my team uses it. That's fair."},
-           {"cap": "Artifact 3 gains rows for provider disclosure at intake, provider exceptions, data-flow approval and business ownership, each with an owner and a control type. DocAssist's provider review is opened under the new process."}
+           {"cap": "Artifact 3 gains rows for provider disclosure at intake, provider exceptions, data-flow approval and business ownership, each with an owner and a control type. DocAssist's provider review is opened under the new process.", "note": ["rows:a3"]}
          ]}
       ]},
       {"end": True, "takeaway": "An application approval can pass every check and still approve no one's decision about its AI. Name owners for the provider, the data flows and the access, and change the process so those decisions happen before approval.",

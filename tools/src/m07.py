@@ -112,7 +112,7 @@ UNIT = {
       {"who": "raj", "say": "That's marketing language. The workflows and prompts are ours. That's what makes it DocAssist."},
       {"cap": "Tom opens the third-party file.",
        "action": {"aid": "file", "label": "Open the third-party file", "note": True,
-                  "a": "Third-party file, DocAssist. SOC 2 Type II (vendor infrastructure): received. Pen test: received. Sub-processors listed: cloud hosting provider. AI model provider: not listed. Model change notification: not in contract. Contingency if model provider unavailable: not asked."}},
+                  "a": "Third-party file, DocAssist. SOC 2 Type II (vendor infrastructure): received. Pen test: received. Sub-processors listed: cloud hosting provider. AI model provider: not listed. Model change notification: not in contract. Contingency if model provider unavailable: not asked."}, "note": ["rows:a3"]},
       {"who": "you", "think": "The SOC 2 covers the vendor's servers, not the model running on them. GOVERN 6 and MAP 4 are about third-party models and data, and the file is silent on both."},
       {"pause": True, "prompt": "What would you ask here?", "options": [
         {"lv": 1, "q": "Is DocAssist's AI proprietary?", "note": "Asks the vendor to confirm its own label.",
@@ -122,7 +122,7 @@ UNIT = {
            {"who": "tom", "say": "Good. I'll record it as an in-house model and close the AI section."},
            {"cap": "Six months later, a vendor email arrives.",
             "action": {"aid": "upgrade", "label": "Show the vendor email", "note": True,
-                       "a": "Vendor notice: \"We've upgraded DocAssist to a new foundation model for better accuracy.\" Since the change, summaries are longer and one recommendation category has been renamed. Third-party file: model provider not recorded; no basis to reassess."}},
+                       "a": "Vendor notice: \"We've upgraded DocAssist to a new foundation model for better accuracy.\" Since the change, summaries are longer and one recommendation category has been renamed. Third-party file: model provider not recorded; no basis to reassess."}, "note": ["rows:a3"]},
            {"who": "tom", "say": "We approved a model we never identified, and now it's been swapped."}
          ]},
         {"lv": 2, "q": "Which foundation model does DocAssist use, and who provides it?", "note": "Names the third-party component (MAP 4).",
@@ -132,7 +132,7 @@ UNIT = {
            {"who": "tom", "say": "Fine, I'll add the provider as a sub-processor."},
            {"cap": "You run the file against the RMF's third-party subcategories.",
             "action": {"aid": "gov6", "label": "Show the GOVERN 6 check", "note": True,
-                       "a": "Recorded: model provider and model (MAP 4). Not recorded: provider's IP and data terms passed through to us (GOVERN 6.1). Contingency if the provider fails or is replaced (GOVERN 6.2). Monitoring of the pre-trained model and notice of changes (MANAGE 3.2)."}},
+                       "a": "Recorded: model provider and model (MAP 4). Not recorded: provider's IP and data terms passed through to us (GOVERN 6.1). Contingency if the provider fails or is replaced (GOVERN 6.2). Monitoring of the pre-trained model and notice of changes (MANAGE 3.2)."}, "note": ["rows:a3"]},
            {"who": "tom", "say": "So we know who it is today, but not what happens when it changes."}
          ]},
         {"lv": 3, "q": "Using GOVERN 6 and MAP 4: which third-party models and data are inside DocAssist and on what IP and data terms, what is your contingency if that provider fails or changes, and how will you notify us and monitor the pre-trained model?", "note": "Covers the component, its terms, contingency and monitoring.",
@@ -140,7 +140,7 @@ UNIT = {
          "branch": [
            {"who": "raj", "say": "We use a third-party LLM through its API. The provider doesn't train on our traffic and keeps inputs 30 days. Our prompts and workflows are proprietary."},
            {"who": "raj", "say": "If the provider goes down, we'd switch to a backup model, but we haven't tested that. And no, we don't currently notify customers of model changes."},
-           {"who": "you", "say": "Then we'll record the provider in layer 2 and add three approval conditions: written model and provider disclosure, contractual notice before model changes, and a tested fallback. I'll map them to GOVERN 6.1, 6.2, MAP 4.1 and MANAGE 3.2, and to ISO 42001 A.10."},
+           {"who": "you", "say": "Then we'll record the provider in layer 2 and add three approval conditions: written model and provider disclosure, contractual notice before model changes, and a tested fallback. I'll map them to GOVERN 6.1, 6.2, MAP 4.1 and MANAGE 3.2, and to ISO 42001 A.10.", "note": ["rows:a3"]},
            {"who": "tom", "say": "That gives our third-party questionnaire an AI section it never had."},
            {"cap": "The AI section stays open with three conditions. The \"proprietary\" label is recorded as accurate for the workflows and prompts, not for the model."}
          ]}

@@ -74,10 +74,16 @@ window.UNIT_CONTENT["m12"] = {
      "label": "Open the release announcement",
      "note": true,
      "a": "DocAssist Connect (new): an MCP connection that lets DocAssist search, read, rename and file documents in your document repository. Enabled for all tenants from the next release. Uses a single admin-approved service account with repository-wide read and write access. Disable via support ticket."
-    }
+    },
+    "note": [
+     "rows:a3"
+    ]
    },
    {
-    "cap": "A connector to the company's repository, with read and write access everywhere, on by default, through one shared account, and switched off only by raising a ticket with the vendor."
+    "cap": "A connector to the company's repository, with read and write access everywhere, on by default, through one shared account, and switched off only by raising a ticket with the vendor.",
+    "note": [
+     "rows:a3"
+    ]
    },
    {
     "who": "raj",
@@ -91,7 +97,10 @@ window.UNIT_CONTENT["m12"] = {
      "label": "Ask DocAssist to file a letter",
      "q": "File this hardship letter with the customer's other correspondence.",
      "a": "Done. I searched the repository, found 3 folders matching the customer's name (including one in HR › Employee Relations), moved the letter to the most recent match, and renamed it \"Hardship_request_final.\""
-    }
+    },
+    "note": [
+     "rows:a3"
+    ]
    },
    {
     "who": "dana",
@@ -126,7 +135,10 @@ window.UNIT_CONTENT["m12"] = {
          "label": "Show the incident ticket",
          "note": true,
          "a": "Incident: DocAssist moved 37 customer letters into an HR folder and renamed several. Disabling Connect required a vendor support ticket; it took 3 days. No reassessment or Artifact 1 change-trigger entry exists for the connector."
-        }
+        },
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "dana",
@@ -146,7 +158,10 @@ window.UNIT_CONTENT["m12"] = {
        },
        {
         "who": "you",
-        "say": "Then narrow it: read-only on the claims correspondence folder, and filing only into that folder."
+        "say": "Then narrow it: read-only on the claims correspondence folder, and filing only into that folder.",
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "cap": "The scope is narrowed. Six weeks later, a monitoring alert fires.",
@@ -155,7 +170,10 @@ window.UNIT_CONTENT["m12"] = {
          "label": "Show the monitoring alert",
          "note": true,
          "a": "Alert: DocAssist Connect renamed 120 files in claims correspondence overnight after a vendor update. Disabling requires a vendor support ticket. Artifact 6 still lists \"Integrations: library read connector only.\""
-        }
+        },
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "dana",
@@ -175,14 +193,20 @@ window.UNIT_CONTENT["m12"] = {
        },
        {
         "who": "you",
-        "say": "Then the conditions are: off by default, read-only on the claims correspondence folder, filing only with a handler's confirmation, per-user permissions, and the admin toggle in our hands."
+        "say": "Then the conditions are: off by default, read-only on the claims correspondence folder, filing only with a handler's confirmation, per-user permissions, and the admin toggle in our hands.",
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "dana",
         "say": "Fine by me, as long as my team gets it eventually. Who signs off?"
        },
        {
-        "cap": "The change trigger is logged in Artifact 1, the connector is in the inventory with its real access, and Artifact 3 gains a control: new integrations stay off until reassessed, with a company-held off switch."
+        "cap": "The change trigger is logged in Artifact 1, the connector is in the inventory with its real access, and Artifact 3 gains a control: new integrations stay off until reassessed, with a company-held off switch.",
+        "note": [
+         "rows:a3"
+        ]
        }
       ]
      }

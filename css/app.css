@@ -255,3 +255,4 @@ main.wide { max-width: 960px; }
 .cf-end { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .sc-note { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--l2); border-radius: var(--r); background: var(--card); }
 .sc-note .fld { margin: 8px 0; } .kqhide { margin-top: 4px; }
+.sc-end .chip { background: var(--card); color: var(--ink2); border: 1px solid var(--line); }

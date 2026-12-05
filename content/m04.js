@@ -68,6 +68,12 @@ window.UNIT_CONTENT["m04"] = {
    },
    {
     "cap": "Priya shares the clause.",
+    "note": [
+     "a1:docassist:training_use",
+     "a1:docassist:retention",
+     "a1:docassist:flows",
+     "rows:a2"
+    ],
     "action": {
      "aid": "clause",
      "label": "Show the data processing clause",
@@ -81,7 +87,11 @@ window.UNIT_CONTENT["m04"] = {
    },
    {
     "who": "priya",
-    "say": "Our letters include health details and hardship situations. I want to know what \"improvement\" means before we sign."
+    "say": "Our letters include health details and hardship situations. We take them in to handle each customer's own request, and that's all our privacy notice covers. I want to know what \"improvement\" means before we sign.",
+    "note": [
+     "a1:docassist:sensitive_categories",
+     "a1:docassist:lawful_basis"
+    ]
    },
    {
     "cap": "You check the vendor's public help center.",
@@ -116,10 +126,18 @@ window.UNIT_CONTENT["m04"] = {
        },
        {
         "who": "priya",
-        "say": "That's a sales answer. The contract still says \"service improvement and new features\" for the vendor and its service providers."
+        "say": "That's a sales answer. The contract still says \"service improvement and new features\" for the vendor and its service providers.",
+        "note": [
+         "a1:docassist:training_use",
+         "a1:docassist:flows"
+        ]
        },
        {
         "cap": "The contract is signed unchanged. A month later, a customer asks a question nobody can answer.",
+        "note": [
+         "rows:a2",
+         "a1:docassist:sensitive_categories"
+        ],
         "action": {
          "aid": "dsar",
          "label": "Show the customer's request",
@@ -141,14 +159,22 @@ window.UNIT_CONTENT["m04"] = {
       "branch": [
        {
         "who": "priya",
-        "say": "The vendor confirms it includes fine-tuning their summarization model. They'll add an enterprise opt-out to the contract."
+        "say": "The vendor confirms it includes fine-tuning their summarization model. They'll add an enterprise opt-out to the contract.",
+        "note": [
+         "a1:docassist:training_use"
+        ]
        },
        {
         "who": "dana",
         "say": "Great. Opt out, sign, done."
        },
        {
-        "cap": "The opt-out is added for the vendor. Nobody asked whether \"its service providers\" includes the third-party LLM provider, which keeps inputs for 30 days under its own terms."
+        "cap": "The opt-out is added for the vendor. Nobody asked whether \"its service providers\" includes the third-party LLM provider, which keeps inputs for 30 days under its own terms.",
+        "note": [
+         "a1:docassist:flows",
+         "a1:docassist:retention",
+         "rows:a2"
+        ]
        },
        {
         "who": "priya",
@@ -164,7 +190,12 @@ window.UNIT_CONTENT["m04"] = {
       "branch": [
        {
         "who": "priya",
-        "say": "Right. If they train on health letters for their own product, they need their own lawful basis, and our privacy notice doesn't cover it. That's a problem for us as controller."
+        "say": "Right. If they train on health letters for their own product, they need their own lawful basis, and our privacy notice doesn't cover it. That's a problem for us as controller.",
+        "note": [
+         "a1:docassist:lawful_basis",
+         "a1:docassist:sensitive_categories",
+         "rows:a2"
+        ]
        },
        {
         "who": "dana",
@@ -172,10 +203,23 @@ window.UNIT_CONTENT["m04"] = {
        },
        {
         "who": "you",
-        "say": "No training or fine-tuning on our data by the vendor or the model provider; improvement use limited to our own service; the provider listed as a sub-processor with the same terms; retention set and justified; and notice before any change."
+        "say": "No training or fine-tuning on our data by the vendor or the model provider; improvement use limited to our own service; the provider listed as a sub-processor with the same terms; retention set and justified; and notice before any change.",
+        "note": [
+         "a1:docassist:training_use",
+         "a1:docassist:flows",
+         "a1:docassist:retention"
+        ]
        },
        {
-        "cap": "The vendor agrees to an enterprise addendum. Artifact 1 records the lawful basis, health data as a sensitive category, 30-day retention at the provider, no training use, and the data flow through the sub-processor."
+        "cap": "The vendor agrees to an enterprise addendum. Artifact 1 records the lawful basis, health data as a sensitive category, 30-day retention at the provider, no training use, and the data flow through the sub-processor.",
+        "note": [
+         "a1:docassist:lawful_basis",
+         "a1:docassist:sensitive_categories",
+         "a1:docassist:retention",
+         "a1:docassist:training_use",
+         "a1:docassist:flows",
+         "rows:a2"
+        ]
        }
       ]
      }

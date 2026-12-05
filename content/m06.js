@@ -85,6 +85,9 @@ window.UNIT_CONTENT["m06"] = {
    },
    {
     "cap": "You ask DocAssist what the flag is based on.",
+    "note": [
+     "rows:a2"
+    ],
     "action": {
      "aid": "flag",
      "label": "Ask DocAssist about the flag",
@@ -120,6 +123,10 @@ window.UNIT_CONTENT["m06"] = {
        },
        {
         "cap": "The pilot launches with all three functions. Two months later, an internal audit note lands.",
+        "note": [
+         "rows:a2",
+         "rows:a3"
+        ],
         "action": {
          "aid": "audit",
          "label": "Show the audit note",
@@ -153,6 +160,10 @@ window.UNIT_CONTENT["m06"] = {
        },
        {
         "cap": "A week of escalation follows before legal replies.",
+        "note": [
+         "rows:a2",
+         "rows:a3"
+        ],
         "action": {
          "aid": "legal",
          "label": "Show legal's reply",
@@ -174,7 +185,11 @@ window.UNIT_CONTENT["m06"] = {
        },
        {
         "who": "you",
-        "say": "Then it's Annex III 5(c), and because it profiles people, Article 6(3) can't take it out. If the vendor offers it as a product feature, they're the provider and we're the deployer: Article 26 duties and an Article 27 fundamental rights impact assessment. Stand-alone Annex III obligations apply from 2 December 2027 under the Omnibus."
+        "say": "Then it's Annex III 5(c), and because it profiles people, Article 6(3) can't take it out. If the vendor offers it as a product feature, they're the provider and we're the deployer: Article 26 duties and an Article 27 fundamental rights impact assessment. Stand-alone Annex III obligations apply from 2 December 2027 under the Omnibus.",
+        "note": [
+         "rows:a2",
+         "rows:a3"
+        ]
        },
        {
         "who": "elena",
@@ -182,10 +197,16 @@ window.UNIT_CONTENT["m06"] = {
        },
        {
         "who": "you",
-        "say": "Not Annex III on their own. But GDPR applies to the health data today, and AI literacy has applied since February 2025. We can launch those two functions now and decide on the flag separately."
+        "say": "Not Annex III on their own. But GDPR applies to the health data today, and AI literacy has applied since February 2025. We can launch those two functions now and decide on the flag separately.",
+        "note": [
+         "rows:a2"
+        ]
        },
        {
-        "cap": "The EU pilot goes ahead with summaries and hardship recommendations. The premium flag gets its own classification record, a deployer-duty plan, and a dated note to recheck the timetable."
+        "cap": "The EU pilot goes ahead with summaries and hardship recommendations. The premium flag gets its own classification record, a deployer-duty plan, and a dated note to recheck the timetable.",
+        "note": [
+         "rows:a3"
+        ]
        }
       ]
      }
