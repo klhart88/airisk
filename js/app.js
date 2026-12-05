@@ -316,8 +316,21 @@
           const lines = v.text.split(/\n+/).map(x => x.replace(/^\s*[-*•\d.)]+\s*/, "").trim()).filter(Boolean);
           E.setArtRows(art, E.artRows(art).concat(lines.map((t, i) => ({ id: `${art}-${Date.now().toString(36)}${i}`, unit: u.id, [col]: t }))));
         }
-      } else { const [art, subj, f] = k.split(":"); if (!(E.artDoc(art, subj)[f] || "").trim()) E.setArtField(art, subj, f, v.text.trim()); }
+      } else {
+        const [art, subj, f] = k.split(":"), cur = (E.artDoc(art, subj)[f] || "").trim(), txt = v.text.trim();
+        if (!cur) E.setArtField(art, subj, f, txt);
+        n[k] = Object.assign({}, v, { copied: true, copiedText: txt }); changed = true; return;
+      }
       n[k] = Object.assign({}, v, { copied: true }); changed = true;
+    });
+    /* A note edited after it was copied updates the draft too, unless the draft has been changed by hand. */
+    Object.keys(n).forEach(k => {
+      const v = n[k]; if (!v || !v.copied || k.startsWith("rows:")) return;
+      const [art, subj, f] = k.split(":"), cur = (E.artDoc(art, subj)[f] || "").trim(), txt = (v.text || "").trim();
+      const base = v.copiedText != null ? v.copiedText : (cur === txt ? cur : null);   // older notes: only if they still match
+      if (base == null) return;
+      if (txt !== base && cur === base && txt) { E.setArtField(art, subj, f, txt); n[k] = Object.assign({}, v, { copiedText: txt }); changed = true; }
+      else if (v.copiedText == null) { n[k] = Object.assign({}, v, { copiedText: base }); changed = true; }
     });
     if (changed) S.set(noteKey(u.id), n);
   }

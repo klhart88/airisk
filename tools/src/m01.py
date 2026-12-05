@@ -73,7 +73,7 @@ UNIT = {
        "action": {"aid": "upload", "label": "Upload a sample letter", "q": "Customer letter: request to pause payments after a hospital stay (3 pages)",
                   "a": "Summary: customer requests a 60-day payment pause following hospitalization; mentions a hardship program. Recommended next step: offer hardship plan B. Related: 2 prior letters from this customer found in your document library."}},
       {"cap": "In seconds it summarized a medical hardship letter, recommended an action, and pulled two older letters from the company's own document library.", "note": ["a1:docassist:ai_capabilities", "a1:docassist:decisions", "a1:docassist:sources_grounding"]},
-      {"who": "dana", "say": "See? Simple. No AI chatbot, nothing like that."},
+      {"who": "dana", "say": "See? Simple. No AI chatbot, nothing like that. My handlers glance at the summary and usually just accept the recommendation.", "note": ["a1:docassist:oversight", "a1:docassist:decisions"]},
       {"who": "you", "think": "Something wrote that summary, and something found those older letters. What is actually happening behind this screen?"},
       {"pause": True, "prompt": "What would you ask here?", "options": [
         {"lv": 1, "q": "Does DocAssist use AI?", "note": "Asks whether AI is present at all.",

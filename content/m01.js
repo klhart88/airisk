@@ -85,7 +85,11 @@ window.UNIT_CONTENT["m01"] = {
    },
    {
     "who": "dana",
-    "say": "See? Simple. No AI chatbot, nothing like that."
+    "say": "See? Simple. No AI chatbot, nothing like that. My handlers glance at the summary and usually just accept the recommendation.",
+    "note": [
+     "a1:docassist:oversight",
+     "a1:docassist:decisions"
+    ]
    },
    {
     "who": "you",
