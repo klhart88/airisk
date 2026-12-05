@@ -59,7 +59,11 @@ window.UNIT_CONTENT["m01"] = {
    },
    {
     "who": "dana",
-    "say": "It's just a document tool. It saves my team an hour a day. Can we get it approved this week?"
+    "say": "It's just a document tool. It saves my team an hour a day. Can we get it approved this week?",
+    "note": [
+     "a1:docassist:purpose_owner",
+     "a1:docassist:users_use"
+    ]
    },
    {
     "who": "raj",
@@ -72,7 +76,12 @@ window.UNIT_CONTENT["m01"] = {
     }
    },
    {
-    "cap": "In seconds it summarized a medical hardship letter, recommended an action, and pulled two older letters from the company's own document library."
+    "cap": "In seconds it summarized a medical hardship letter, recommended an action, and pulled two older letters from the company's own document library.",
+    "note": [
+     "a1:docassist:ai_capabilities",
+     "a1:docassist:decisions",
+     "a1:docassist:sources_grounding"
+    ]
    },
    {
     "who": "dana",
@@ -111,7 +120,11 @@ window.UNIT_CONTENT["m01"] = {
        },
        {
         "who": "dana",
-        "say": "Nobody told us it sent the letters to another company."
+        "say": "Nobody told us it sent the letters to another company.",
+        "note": [
+         "a1:docassist:providers",
+         "a1:docassist:transmitted"
+        ]
        }
       ]
      },
@@ -127,7 +140,12 @@ window.UNIT_CONTENT["m01"] = {
        },
        {
         "who": "you",
-        "say": "Then this is an AI application, and that provider has to be assessed. Let's record it."
+        "say": "Then this is an AI application, and that provider has to be assessed. Let's record it.",
+        "note": [
+         "a1:docassist:providers",
+         "a1:docassist:hosting",
+         "a1:docassist:transmitted"
+        ]
        },
        {
         "cap": "The provider and data flow are recorded. The library connection is not.",
@@ -140,7 +158,11 @@ window.UNIT_CONTENT["m01"] = {
        },
        {
         "who": "dana",
-        "say": "Write access to the whole repository? We only need it to read customer letters."
+        "say": "Write access to the whole repository? We only need it to read customer letters.",
+        "note": [
+         "a1:docassist:integrations_mcp",
+         "a1:docassist:permissions"
+        ]
        }
       ]
      },
@@ -156,7 +178,14 @@ window.UNIT_CONTENT["m01"] = {
        },
        {
         "who": "raj",
-        "say": "The connector uses a service account with read and write access across the repository. The provider keeps inputs 30 days."
+        "say": "The connector uses a service account with read and write access across the repository. The provider keeps inputs 30 days.",
+        "note": [
+         "a1:docassist:providers",
+         "a1:docassist:hosting",
+         "a1:docassist:transmitted",
+         "a1:docassist:integrations_mcp",
+         "a1:docassist:permissions"
+        ]
        },
        {
         "who": "you",

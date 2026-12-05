@@ -174,6 +174,8 @@
       if (b.cap) h += `<div class="sc-cap"><b class="sc-who">Narrator</b>${esc(b.cap)}</div>`;
       if (b.pause) h += `<div class="sc-pause"><b>${esc(b.prompt)}</b><p class="small muted">Pick the question you'd ask. Each choice plays out differently; you can come back and try the others.</p>${b.options.map(o => `<button class="sc-opt ${pick === o.lv ? "on" : ""}" data-act="scpick" data-u="${id}" data-v="${o.lv}"><span class="tag l${o.lv}">L${o.lv}</span><span>${esc(o.q)}<small>${esc(o.note)}</small></span></button>`).join("")}</div>`;
     }
+    const bn = beatNotes(u, b, path);
+    if (bn.length) h += `<div class="sc-note"><div class="eyebrow">Note it for your intake</div>${b.end ? `<p class="small muted">The rest of the Build fields. Note what this scene showed for each; replaying another ending may reveal more.</p>` : ""}${noteFieldsHTML(u, bn, "sn")}</div>`;
     const pi = pauseIdx(sc), dots = path.map((x, i) => `<i class="${i === step ? "on" : i < step ? "done" : ""} ${i === pi ? "p" : ""}"></i>`).join("");
     const nextLabel = b.intro ? "Start the scene →" : blockedPick ? "Pick a question" : blockedAct ? `Tap ${esc(sc.product)} first` : b.pause ? "See how it plays out →" : "Next →";
     h += `<div class="sc-ctrl"><button class="btn small" data-act="scstep" data-u="${id}" data-v="-1" ${step === 0 ? "disabled" : ""}>← Back</button><div class="sc-dots" aria-hidden="true">${dots}</div>${b.end ? `<button class="btn small" data-act="screplay" data-u="${id}">↺ Replay</button>` : `<button class="btn small primary ${blockedPick || blockedAct ? "" : "pulse"}" data-act="scstep" data-u="${id}" data-v="1" ${blockedPick || blockedAct ? "disabled" : ""}>${nextLabel}</button>`}</div>`;
@@ -194,14 +196,13 @@
   /* Questions to ask, situation first: the situation shows; the recommended question stays hidden
      until you've thought of your own, so you can test your instinct before seeing it. */
   function keyQsHTML(u) {
-    const id = u.id, lv = E.level(id), all = UI.kqAll[id], qs = u.keyQs || [];
-    let h = `<section class="card" id="kq"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="eyebrow">Situation-first</div><h2 style="margin-top:2px">Questions to ask</h2></div><button class="btn small" data-act="kqall" data-u="${id}">${all ? "Hide all questions" : "Show all questions"}</button></div>
+    const id = u.id, lv = E.level(id), qs = u.keyQs || [], isOpen = i => !!UI.kqOpen[id + ":" + i], allOpen = qs.length && qs.every((_, i) => isOpen(i));
+    let h = `<section class="card" id="kq"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="eyebrow">Situation-first</div><h2 style="margin-top:2px">Questions to ask</h2></div><button class="btn small" data-act="kqall" data-u="${id}">${allOpen ? "Hide all questions" : "Show all questions"}</button></div>
       <p class="small muted">Each card is a moment you'll meet in real conversations. Decide what you would ask, then reveal the recommended question to compare. Groups run L1 to L3; the one marked for your next level is where to focus.</p>`;
     [1, 2, 3].forEach(L => {
       const list = qs.map((x, i) => [x, i]).filter(([x]) => x.lv === L); if (!list.length) return;
       const status = L <= lv ? `You hold L${L}` : L === lv + 1 ? "Your next level: focus here" : "Later";
-      h += `<h4><span class="tag l${L}">L${L}</span> ${status}</h4><ul class="kq">${list.map(([x, i]) => { const open = all || UI.kqOpen[id + ":" + i];
-        return `<li><span class="kqwho">${esc(WHO[x.who] || "")}</span><span class="kqsit">${esc(x.when)}</span>${open ? `<span class="ask">“${esc(x.q)}”</span>` : `<button class="btn small kqbtn" data-act="kq" data-u="${id}" data-i="${i}">What would you ask? Reveal</button>`}</li>`; }).join("")}</ul>`;
+      h += `<h4><span class="tag l${L}">L${L}</span> ${status}</h4><ul class="kq">${list.map(([x, i]) => `<li><span class="kqwho">${esc(WHO[x.who] || "")}</span><span class="kqsit">${esc(x.when)}</span>${isOpen(i) ? `<span class="ask">“${esc(x.q)}”</span><button class="link small kqhide" data-act="kq" data-u="${id}" data-i="${i}">Hide</button>` : `<button class="btn small kqbtn" data-act="kq" data-u="${id}" data-i="${i}">What would you ask? Reveal</button>`}</li>`).join("")}</ul>`;
     });
     return h + `</section>`;
   }
@@ -259,6 +260,23 @@
   const noteKey = id => "v5:note:" + id;
   const notes = id => S.get(noteKey(id), {}) || {};
   function fieldLabel(art, k) { const a = A[art]; if (a.kind === "rows") return (a.columns.find(c => c[0] === k) || [k, k])[1]; for (const s2 of a.sections) { const f = s2.fields.find(x => x[0] === k); if (f) return f[1]; } return k; }
+  /* Every Build field becomes a note. Content puts "note": [keys] on the scene beat where the fact
+     appears; anything not placed on a beat is asked at the scene's end, so nothing is left out. */
+  function allNoteKeys(u) {
+    const out = [];
+    [].concat(u.build || []).forEach(p => { if (p.rows) out.push("rows:" + p.art); else p.fields.forEach(f => out.push(`${p.art}:${p.subject || "docassist"}:${f}`)); });
+    return out;
+  }
+  function beatNotes(u, b, path) {
+    if (!u.scene || !b) return [];
+    if (!b.end) return b.note || [];
+    const placed = new Set(); path.forEach(x => { if (!x.end) (x.note || []).forEach(k => placed.add(k)); });
+    return (b.note || []).concat(allNoteKeys(u).filter(k => !placed.has(k)));   // the end asks for whatever this path didn't
+  }
+  function noteFieldsHTML(u, keys, pre) {
+    const n = notes(u.id);
+    return keys.map(k => { const m = captureMeta(u, k); return `<div class="fld"><label class="lbl" for="${pre || "n"}-${esc(k)}"><b>${esc(m.label)}</b></label>${m.prompt ? `<p class="guide">${esc(m.prompt)}</p>` : ""}<textarea id="${pre || "n"}-${esc(k)}" data-act="note" data-u="${u.id}" data-k="${esc(k)}" rows="2">${esc((n[k] || {}).text || "")}</textarea></div>`; }).join("");
+  }
   /* Fields a unit's scene informs: the content's "capture" list if given, else up to 4 doc fields
      (worked-example fields first) plus one notes box per rows part. Keys: "a1:docassist:field" or "rows:a2". */
   function captureList(u) {
@@ -278,12 +296,11 @@
     return { label: fieldLabel(art, f), prompt: (p.prompt || {})[f] || "" };
   }
   function captureHTML(u) {
-    const keys = captureList(u); if (!keys.length || !u.scene) return "";
-    const seen = E.sceneSeen(u.id).size, n = notes(u.id);
-    if (!seen) return `<section class="card capture"><div class="eyebrow">Note it for your intake</div><p class="small muted">Play the scene to the end. Then note what it revealed here; your notes become the starting draft in the Build step.</p></section>`;
-    return `<section class="card capture" id="capture"><div class="eyebrow">Note it for your intake</div><h3 style="margin-top:2px">What did the scene reveal?</h3><p class="small muted">Jot down what you'd record while it's fresh. Rough notes are fine. They're copied into the Build step's draft when you reach L2, where you refine and finish them.</p>
-      ${keys.map(k => { const m = captureMeta(u, k); return `<div class="fld"><label class="lbl" for="n-${esc(k)}"><b>${esc(m.label)}</b></label>${m.prompt ? `<p class="guide">${esc(m.prompt)}</p>` : ""}<textarea id="n-${esc(k)}" data-act="note" data-u="${u.id}" data-k="${esc(k)}" rows="2">${esc((n[k] || {}).text || "")}</textarea></div>`; }).join("")}
-      <p class="small muted">Saved as you type. Replay the scene and try the other endings: they reveal different facts.</p></section>`;
+    const keys = allNoteKeys(u); if (!keys.length || !u.scene) return "";
+    const n = notes(u.id), done = keys.filter(k => ((n[k] || {}).text || "").trim()).length;
+    if (!E.sceneSeen(u.id).size) return `<section class="card capture"><div class="eyebrow">Your notes for the Build step · ${done} of ${keys.length}</div><p class="small muted">As the scene plays, note boxes appear at the moments the facts come up. Each one is a field of the Build step, and your notes become its starting draft.</p></section>`;
+    return `<section class="card capture" id="capture"><div class="eyebrow">Your notes for the Build step · ${done} of ${keys.length}</div><h3 style="margin-top:2px">Everything the Build step will ask</h3><p class="small muted">These are the notes you took during the scene, plus any you haven't filled yet. Rough notes are fine; they're copied into the Build draft when you reach L2. Different endings reveal different facts, so replay and try the others.</p>
+      ${noteFieldsHTML(u, keys)}</section>`;
   }
   /* Copy notes into empty draft fields once the learner can draft (L2). */
   function copyNotes(u) {
@@ -495,8 +512,8 @@
     else if (act === "start") { E.startAttempt(uid, L); rerender(); const t = document.getElementById("lvl-" + L); if (t) t.scrollIntoView({ behavior: "smooth" }); }
     else if (act === "pick") { (UI.pend[uid + L] || (UI.pend[uid + L] = {}))[d.q] = Number(d.v); rerender(); }
     else if (act === "conf") { const pk = (UI.pend[uid + L] || {})[d.q]; if (pk == null) return; const res = E.answer(uid, L, d.q, pk, d.v); delete UI.pend[uid + L][d.q]; if (res && res.done) UI.showDone[uid + L] = E.lastDone(uid, L).at; rerender(); }
-    else if (act === "kq") { UI.kqOpen[uid + ":" + d.i] = true; const el2 = $("#kq"); el2.outerHTML = keyQsHTML(E.unit(uid)); return; }
-    else if (act === "kqall") { UI.kqAll[uid] = !UI.kqAll[uid]; $("#kq").outerHTML = keyQsHTML(E.unit(uid)); return; }
+    else if (act === "kq") { const k = uid + ":" + d.i; if (UI.kqOpen[k]) delete UI.kqOpen[k]; else UI.kqOpen[k] = true; $("#kq").outerHTML = keyQsHTML(E.unit(uid)); return; }
+    else if (act === "kqall") { const qs = (E.unit(uid).keyQs || []), open = qs.every((_, i) => UI.kqOpen[uid + ":" + i]); qs.forEach((_, i) => { if (open) delete UI.kqOpen[uid + ":" + i]; else UI.kqOpen[uid + ":" + i] = true; }); $("#kq").outerHTML = keyQsHTML(E.unit(uid)); return; }
     else if (act === "close") { delete UI.showDone[uid + L]; rerender(); }
     else if (act === "ack") { E.ackPrimer(uid, Number(d.l)); toast("Primer reviewed. You can try again."); rerender(); }
     else if (act === "crit") { const bs = E.buildState(uid), ch = Object.assign({}, bs.checks); ch[d.i] = el.checked; E.setBuild(uid, { checks: ch }); rerender(); }

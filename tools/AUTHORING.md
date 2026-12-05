@@ -56,6 +56,10 @@ Each option: `{"lv", "q", "note", "outcome", "branch": [beats]}`. `outcome` must
 
 DocAssist (plan Section 5.2): a fictional third-party application that analyzes incoming customer documents, extracts information, summarizes findings and recommends next steps to an employee; it uses a third-party LLM, enterprise document grounding and APIs; an employee reviews recommendations before consequential action. Complications: the vendor calls its AI proprietary but a client case study suggests an undisclosed third-party foundation model (M7, M11b); the provider isn't on the approved list (M11a); the vendor announces an MCP connection to the company's document repository (M12); the vendor is acquired and rebranding (M13).
 
+## Scene notes ("Note it for your intake")
+
+Every Build field is also a note the learner can take during the scene. Put `"note": [keys]` on the beat where that field's fact surfaces, so the note box appears at that moment. Keys are `"<art>:<subject>:<field>"` for doc parts (for example `"a1:docassist:transmitted"`) and `"rows:<art>"` for rows parts (for example `"rows:a2"`). A key may sit on several beats, including one beat in each branch where the fact comes up. Fields not placed on any beat of the path the learner took are asked at the scene's end, so nothing is lost, but aim to place every field the scene genuinely reveals. `tools/check_bank.js` reports "scene notes placed/total".
+
 ## Build step
 
 `build` is a list of parts. Two kinds:

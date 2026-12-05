@@ -55,11 +55,16 @@ for (const meta of P.units) {
     if (p.rows) { const cols = new Set(art.columns.map(c => c[0])); (p.cols || []).forEach(c => { if (!cols.has(c)) bad(tag, `build ${i} column ${c} not in ${p.art}`); if (!(p.guide || {})[c]) bad(tag, `build ${i} column ${c} has no field guide`); if (!(p.prompt || {})[c]) bad(tag, `build ${i} column ${c} has no prompt`); }); }
     else { const fields = new Set(art.sections.flatMap(s => s.fields.map(f => f[0]))); if (art.subjects && !art.subjects[p.subject || "docassist"]) bad(tag, `build ${i} subject ${p.subject} unknown`); (p.fields || []).forEach(f => { if (!fields.has(f)) bad(tag, `build ${i} field ${f} not in ${p.art}`); if (!(p.guide || {})[f]) bad(tag, `build ${i} field ${f} has no field guide`); if (!(p.prompt || {})[f]) bad(tag, `build ${i} field ${f} has no prompt`); }); }
   });
+  // Scene notes: keys on beats must be Build fields ("a1:docassist:field") or rows parts ("rows:a2").
+  const noteKeys = new Set(); parts.forEach(p => { if (p.rows) noteKeys.add("rows:" + p.art); else (p.fields || []).forEach(f => noteKeys.add(`${p.art}:${p.subject || "docassist"}:${f}`)); });
+  let placed = new Set();
+  if (sc) { const pi2 = sc.beats.findIndex(b => b.pause); sc.beats.concat(pi2 >= 0 ? sc.beats[pi2].options.flatMap(o => o.branch) : []).forEach(b => (b.note || []).forEach(k => { if (!noteKeys.has(k)) bad(tag, `scene note "${k}" is not a Build field of this unit`); else placed.add(k); })); }
+  u._notes = `${placed.size}/${noteKeys.size}`;
   if (!Array.isArray(u.criteria) || u.criteria.length < 3) bad(tag, "needs at least 3 criteria");
   if (P.parts.some(p => p.end === meta.id) && !u.briefPrompt) bad(tag, "last unit of a Part needs a briefPrompt");
   if (!Array.isArray(u.terms) || u.terms.length < 4) bad(tag, "needs at least 4 terms");
   const lv = [1, 2, 3].map(L => u.quiz.filter(q => q.lv === L).length).join("/");
-  console.log(`${tag} ${meta.title}: pool ${lv}, twins ${u.quiz.filter(q => q.twin).length}, BoK ${[...codes].join(" ")}${problems === before ? "  ✓" : ""}`);
+  console.log(`${tag} ${meta.title}: pool ${lv}, twins ${u.quiz.filter(q => q.twin).length}, BoK ${[...codes].join(" ")}, scene notes ${u._notes}${problems === before ? "  ✓" : ""}`);
 }
 if (!want.length || want.includes("readiness")) {
   const before = problems, per = {};
