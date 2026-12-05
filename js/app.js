@@ -22,7 +22,7 @@
   const settings = () => S.get("v5:settings", {}) || {};
 
   /* ---------- UI state that is not saved ---------- */
-  const UI = { tab: {}, pend: {}, showDone: {}, scStep: {}, scPick: {}, scAct: {}, flagOpen: null, flagDraft: "", revShow: {}, rdPend: {}, art: null, invQ: "" };
+  const UI = { tab: {}, pend: {}, showDone: {}, kqOpen: {}, kqAll: {}, scStep: {}, scPick: {}, scAct: {}, flagOpen: null, flagDraft: "", revShow: {}, rdPend: {}, art: null, invQ: "" };
 
   /* ---------- navigation ---------- */
   const NAV = [
@@ -188,19 +188,28 @@
   function sceneRefresh(id) { const el = $("#scene"); if (!el) return rerender(); el.outerHTML = sceneHTML(E.unit(id)); const n = $("#scene"); if (n) n.focus({ preventScroll: true }); }
 
   /* ---------- Practice: questions to ask + leveled quiz ---------- */
-  const WHO = { vendor: "To the vendor", owner: "To the business owner", leadership: "With leadership" };
+  const WHO = { vendor: "Vendor", owner: "Business owner", leadership: "Leadership" };
+  /* Questions to ask, situation first: the situation shows; the recommended question stays hidden
+     until you've thought of your own, so you can test your instinct before seeing it. */
+  function keyQsHTML(u) {
+    const id = u.id, lv = E.level(id), all = UI.kqAll[id], qs = u.keyQs || [];
+    let h = `<section class="card" id="kq"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="eyebrow">Situation-first</div><h2 style="margin-top:2px">Questions to ask</h2></div><button class="btn small" data-act="kqall" data-u="${id}">${all ? "Hide all questions" : "Show all questions"}</button></div>
+      <p class="small muted">Each card is a moment you'll meet in real conversations. Decide what you would ask, then reveal the recommended question to compare. Groups run L1 to L3; the one marked for your next level is where to focus.</p>`;
+    [1, 2, 3].forEach(L => {
+      const list = qs.map((x, i) => [x, i]).filter(([x]) => x.lv === L); if (!list.length) return;
+      const status = L <= lv ? `You hold L${L}` : L === lv + 1 ? "Your next level: focus here" : "Later";
+      h += `<h4><span class="tag l${L}">L${L}</span> ${status}</h4><ul class="kq">${list.map(([x, i]) => { const open = all || UI.kqOpen[id + ":" + i];
+        return `<li><span class="kqwho">${esc(WHO[x.who] || "")}</span><span class="kqsit">${esc(x.when)}</span>${open ? `<span class="ask">“${esc(x.q)}”</span>` : `<button class="btn small kqbtn" data-act="kq" data-u="${id}" data-i="${i}">What would you ask? Reveal</button>`}</li>`; }).join("")}</ul>`;
+    });
+    return h + `</section>`;
+  }
   function practiceHTML(u) {
     const id = u.id, lv = E.level(id);
-    let h = `<section class="card"><div class="eyebrow">Situation-first</div><h2>Questions to ask</h2><p class="small muted">Use these in real conversations. Your level decides which group is "use these now".</p>`;
-    const now = Math.max(1, Math.min(3, lv + (lv < 3 ? 1 : 0)));
-    [now].concat([1, 2, 3].filter(L => L !== now)).forEach(L => {
-      const qs = (u.keyQs || []).filter(x => x.lv === L); if (!qs.length) return;
-      h += `<h4><span class="tag l${L}">L${L}</span> ${L === now ? "Use these now" : L < now ? "Foundations" : "Where you're headed"}</h4><ul class="kq">${qs.map(x => `<li><span class="sit">${esc(WHO[x.who] || "")}${x.who ? " · " : ""}${esc(x.when)} →</span><span class="ask">“${esc(x.q)}”</span></li>`).join("")}</ul>`;
-    });
-    h += `</section>`;
+    let h = keyQsHTML(u);
     h += `<section class="card"><div class="lvsum"><div><div class="eyebrow">Your level in ${u.code}</div><div class="lvbig">${lv ? `L${lv} ${LV[lv].name}` : "Not yet L1"}</div><p class="small muted" style="margin:0">Each level draws 4 questions from a pool of 8. Get 3 right to hold the level. L2 unlocks once L1 is held, L3 once L2 is held.</p></div>
       <div class="lvcells">${[1, 2, 3].map(L => { const ld = E.lastDone(id, L), ok = E.held(id, L), lock = L > 1 && !E.held(id, L - 1); return `<div class="lvcell ${ok ? "pass" : ""} ${lock ? "lock" : ""}"><b>L${L}</b><span>${ok ? "Held" : lock ? "Locked" : ld ? `${ld.right}/4 last try` : "Not tried"}</span></div>`; }).join("")}</div></div></section>`;
     for (let L = 1; L <= 3; L++) h += levelPanel(u, L);
+    h += `<p><a class="btn primary" href="#/u/${id}/build">Next: Build →</a> ${lv < 3 ? `<span class="small muted">The Build step opens more as your level rises (now L${lv}).</span>` : ""}</p>`;
     return h;
   }
   function levelPanel(u, L) {
@@ -426,6 +435,8 @@
     else if (act === "start") { E.startAttempt(uid, L); rerender(); const t = document.getElementById("lvl-" + L); if (t) t.scrollIntoView({ behavior: "smooth" }); }
     else if (act === "pick") { (UI.pend[uid + L] || (UI.pend[uid + L] = {}))[d.q] = Number(d.v); rerender(); }
     else if (act === "conf") { const pk = (UI.pend[uid + L] || {})[d.q]; if (pk == null) return; const res = E.answer(uid, L, d.q, pk, d.v); delete UI.pend[uid + L][d.q]; if (res && res.done) UI.showDone[uid + L] = E.lastDone(uid, L).at; rerender(); }
+    else if (act === "kq") { UI.kqOpen[uid + ":" + d.i] = true; const el2 = $("#kq"); el2.outerHTML = keyQsHTML(E.unit(uid)); return; }
+    else if (act === "kqall") { UI.kqAll[uid] = !UI.kqAll[uid]; $("#kq").outerHTML = keyQsHTML(E.unit(uid)); return; }
     else if (act === "close") { delete UI.showDone[uid + L]; rerender(); }
     else if (act === "ack") { E.ackPrimer(uid, Number(d.l)); toast("Primer reviewed. You can try again."); rerender(); }
     else if (act === "crit") { const bs = E.buildState(uid), ch = Object.assign({}, bs.checks); ch[d.i] = el.checked; E.setBuild(uid, { checks: ch }); rerender(); }
