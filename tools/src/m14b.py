@@ -105,40 +105,41 @@ UNIT = {
       {"who": "morgan", "say": "I've skimmed the report. It's long. I have ten minutes."},
       {"cap": "Morgan has the executive summary open, the version you wrote first.",
        "action": {"aid": "draft", "label": "Open the first-draft executive summary", "note": True,
-                  "a": "\"DocAssist (Halvern Intake) is Appendix B scenario C given an undisclosed FM supply chain, unattested sub-processors post-M&A, two silent model changes, and a pending MCP server with RW default scope. Residual risk is elevated pending CPs 1 to 5 per Artifact 2.\""}},
-      {"who": "morgan", "say": "I don't know what half of this means. CPs?"},
-      {"who": "dana", "say": "(from the doorway) My team's ready to go. Every week we wait costs us about forty hours."},
+                  "a": "\"DocAssist (Halvern Intake) is Appendix B scenario C given an undisclosed FM supply chain, unattested sub-processors post-M&A, two silent model changes, and a pending MCP server with RW default scope. Residual risk is elevated pending CPs 1 to 5 per Artifact 2.\""}, "note": ["a5:docassist:exec_summary", "a5:docassist:findings", "a5:docassist:decision", "a5:docassist:dependencies", "a5:docassist:architecture"]},
+      {"who": "morgan", "say": "I don't know what half of this means. CPs?", "note": ["a5:docassist:exec_summary"]},
+      {"who": "dana", "say": "(from the doorway) My team's ready to go. Every week we wait costs us about forty hours.", "note": ["a5:docassist:overview"]},
       {"who": "you", "say": "Let me show you what DocAssist does first.",
        "action": {"aid": "demo", "label": "Run DocAssist on a sample letter", "q": "Sample: customer letter requesting a payment pause after a hospital stay",
-                  "a": "Summary: customer requests a 60-day payment pause following hospitalization. Recommended next step: offer hardship plan B. Reviewer must confirm before any action."}},
+                  "a": "Summary: customer requests a 60-day payment pause following hospitalization. Recommended next step: offer hardship plan B. Reviewer must confirm before any action."}, "note": ["a5:docassist:overview"]},
+      {"cap": "Behind the demo sit the harder facts: the model-change review caught only three of five changes, and customers' health details would go to a provider outside the approved platform.", "note": ["a5:docassist:governance", "a5:docassist:dependencies", "a5:docassist:regulatory", "a5:docassist:architecture"]},
       {"who": "morgan", "say": "Useful. So, do we approve it?"},
       {"who": "you", "think": "Ten minutes. Morgan doesn't need the findings. Morgan needs an answer, what it depends on, what's left, and what I'm asking for."},
       {"pause": True, "prompt": "How do you answer?", "options": [
         {"lv": 1, "q": "\"We found four main issues: an undisclosed model, a provider outside our platform, a new repository connector, and the vendor's acquisition, plus two unannounced model changes.\"", "note": "Recites the findings.",
          "outcome": "Your L1 answer recited the findings accurately, but gave no decision. Morgan was left to work out the recommendation alone, and the ten minutes ran out before the conditions or the residual risk came up.",
          "branch": [
-           {"who": "morgan", "say": "That's a list of problems. Is that a no?"},
+           {"who": "morgan", "say": "That's a list of problems. Is that a no?", "note": ["a5:docassist:exec_summary"]},
            {"who": "you", "say": "Not exactly. It depends on several things. The detail is in sections five to seven."},
            {"who": "morgan", "say": "I'm out of time. Send me something I can read in two minutes, and tell Dana it's on hold."},
-           {"cap": "Dana hears \"on hold\" and escalates to her own director. The committee item is deferred while two directors argue about a report neither has read."}
+           {"cap": "Dana hears \"on hold\" and escalates to her own director. The committee item is deferred while two directors argue about a report neither has read.", "note": ["a5:docassist:decision"]}
          ]},
         {"lv": 2, "q": "\"Yes. A person reviews every recommendation before anything happens to a customer, so I'd approve it.\"", "note": "Gives a decision, without conditions or residual risk.",
          "outcome": "Your L2 answer gave a clear decision, but not the one the file supports. Without conditions, the connector and the vendor's silent changes went unaddressed, and Morgan accepted a residual risk nobody had named.",
          "branch": [
-           {"who": "morgan", "say": "Good. Approved. Tell Dana."},
+           {"who": "morgan", "say": "Good. Approved. Tell Dana.", "note": ["a5:docassist:decision"]},
            {"cap": "Two months later, Morgan forwards an alert with one line: \"Why didn't I know about this?\"",
             "action": {"aid": "alert", "label": "Show the forwarded alert", "note": True,
-                       "a": "DocAssist: model changed without notice (third time). Repository connector enabled by a team admin with access to all libraries. Privacy team asking why customers' medical details now go to an unvetted provider."}},
-           {"who": "morgan", "say": "Your report mentions all of this on page six. You told me \"yes.\""}
+                       "a": "DocAssist: model changed without notice (third time). Repository connector enabled by a team admin with access to all libraries. Privacy team asking why customers' medical details now go to an unvetted provider."}, "note": ["a5:docassist:monitoring", "a5:docassist:architecture", "a5:docassist:dependencies", "a5:docassist:regulatory"]},
+           {"who": "morgan", "say": "Your report mentions all of this on page six. You told me \"yes.\"", "note": ["a5:docassist:exec_summary", "a5:docassist:residual"]}
          ]},
         {"lv": 3, "q": "\"Not yet as it stands. Approve once five conditions are met; the two that matter most are written confirmation from the new owner of which AI it uses and a promise to tell us before it changes, and the repository connector stays off. Even then, a summary could miss a fact the reviewer doesn't catch. I need you to accept that risk with Dana as owner, or fund a second check.\"", "note": "Leads with the decision, then conditions, residual risk and the ask.",
          "outcome": "Your L3 answer led with the decision, gave the conditions that matter, stated the residual risk plainly and asked for a specific decision. Morgan could act in ten minutes, and the follow-up question had an answer ready.",
          "branch": [
-           {"who": "morgan", "say": "Clear. And if they change the AI again after we approve?"},
-           {"who": "you", "say": "Our own check spots any change within a day and opens a review before staff rely on it. If something looks wrong, Dana's team can switch DocAssist off and go back to manual handling the same day. That's section eleven."},
-           {"who": "morgan", "say": "Then I'll accept that residual risk, with a review in six months. Put my name on it, and send the committee the one-page version."},
-           {"who": "dana", "say": "Five conditions. Which ones are mine?"},
-           {"cap": "The report's decision section now records the recommendation, the five conditions with owners, and Morgan's acceptance of the residual risk with a review date."}
+           {"who": "morgan", "say": "Clear. And if they change the AI again after we approve?", "note": ["a5:docassist:monitoring"]},
+           {"who": "you", "say": "Our own check spots any change within a day and opens a review before staff rely on it. If something looks wrong, Dana's team can switch DocAssist off and go back to manual handling the same day. That's section eleven.", "note": ["a5:docassist:monitoring", "a5:docassist:governance"]},
+           {"who": "morgan", "say": "Then I'll accept that residual risk, with a review in six months. Put my name on it, and send the committee the one-page version.", "note": ["a5:docassist:residual", "a5:docassist:decision", "a5:docassist:exec_summary"]},
+           {"who": "dana", "say": "Five conditions. Which ones are mine?", "note": ["a5:docassist:remediation"]},
+           {"cap": "The report's decision section now records the recommendation, the five conditions with owners, and Morgan's acceptance of the residual risk with a review date.", "note": ["a5:docassist:decision", "a5:docassist:remediation", "a5:docassist:residual"]}
          ]}
       ]},
       {"end": True, "takeaway": "When leadership asks \"do we approve it?\", answer the question: the decision first, then the conditions that matter, the residual risk in plain words, and the specific decision you need. Keep the findings ready for the follow-up.",

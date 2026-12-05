@@ -103,7 +103,7 @@ UNIT = {
     ],
     "beats": [
       {"intro": True},
-      {"who": "priya", "say": "I matched letters that ask for the same thing, a payment pause after illness or job loss. DocAssist's recommendation changes with the customer's postcode.",
+      {"who": "priya", "say": "I matched letters that ask for the same thing, a payment pause after illness or job loss. DocAssist's recommendation changes with the customer's postcode.", "note": ["rows:a2"],
        "action": {"aid": "analysis", "label": "Show the outcome analysis", "note": True,
                   "a": "Pilot, 2 months, 1,840 hardship letters. Recommended generous plan B: 68% in postcode group North, 37% in postcode group East. Letter content matched on request type and stated hardship. Reviewer acceptance of DocAssist recommendations: 96%."}},
       {"who": "raj", "say": "DocAssist never sees race, religion or anything protected. Postcode is just one input; it helps match regional hardship programs."},
@@ -112,14 +112,14 @@ UNIT = {
                   "a": "Recommendation based on document content, prior correspondence and customer region factors. Similar historical cases in this region were resolved with plan C."}},
       {"who": "priya", "say": "\"Similar historical cases in this region.\" So it learned from what we used to do there."},
       {"who": "raj", "say": "And an employee approves every recommendation, so the decision is always human."},
-      {"who": "you", "think": "No protected field, but postcode can stand in for one. Reviewers accept 96%. And the explanation points back to past decisions in that region."},
+      {"who": "you", "think": "No protected field, but postcode can stand in for one. Reviewers accept 96%. And the explanation points back to past decisions in that region.", "note": ["rows:a2"]},
       {"pause": True, "prompt": "What would you ask here?", "options": [
         {"lv": 1, "q": "Is postcode a protected characteristic?", "note": "Checks the input against the list of protected characteristics.",
          "outcome": "Your L1 question got an accurate \"no\" that settled nothing. Postcode isn't protected, but it can act as a proxy, and nobody tested outcomes by group, asked why postcode was needed or checked what the contract commits the vendor to.",
          "branch": [
            {"who": "raj", "say": "No. Postcode isn't on any protected list. We're clean."},
            {"who": "priya", "say": "Then I suppose the gap is just regional variation."},
-           {"cap": "The pilot is extended unchanged. Four months later a complaint arrives.",
+           {"cap": "The pilot is extended unchanged. Four months later a complaint arrives.", "note": ["rows:a2"],
             "action": {"aid": "complaint", "label": "Show the complaint summary", "note": True,
                        "a": "Complaint via a consumer advocacy group: customers in postcode group East, which has a majority of residents from minority ethnic groups, were offered less favourable hardship terms for the same circumstances. Request for the company's testing records and reasons for each decision. Records held: none."}},
            {"who": "priya", "say": "We had the numbers in month two. We just asked the wrong question about them."}
@@ -129,7 +129,7 @@ UNIT = {
          "branch": [
            {"who": "raj", "say": "We haven't tested by group. We can run your pilot data against census proxies for the regions."},
            {"who": "you", "say": "Please do. If the gap tracks protected groups, that's a disparate-impact problem even with no protected input."},
-           {"cap": "The test is scheduled. The contract is checked a week later.",
+           {"cap": "The test is scheduled. The contract is checked a week later.", "note": ["rows:a2"],
             "action": {"aid": "contract", "label": "Show the contract clause", "note": True,
                        "a": "Section 9.4: Vendor makes no warranty as to the outcomes of recommendations. Customer is solely responsible for decisions made using the Service. No provision for bias testing results, explanations or regulatory cooperation."}},
            {"who": "priya", "say": "So if the test shows a problem, the vendor isn't obliged to fix it or help us explain it."}
@@ -139,7 +139,7 @@ UNIT = {
          "branch": [
            {"who": "raj", "say": "Postcode is only there to pick regional programs. We could pass the program list in directly and drop postcode from the recommendation model."},
            {"who": "priya", "say": "Reviewers see the recommendation and a one-line reason. No wonder they accept nearly all of them."},
-           {"who": "you", "say": "Then three things before the pilot continues: run the group comparison with and without postcode, show reviewers the factors behind each recommendation, and add bias-testing evidence, explanation support and regulatory cooperation to the contract."},
+           {"who": "you", "say": "Then three things before the pilot continues: run the group comparison with and without postcode, show reviewers the factors behind each recommendation, and add bias-testing evidence, explanation support and regulatory cooperation to the contract.", "note": ["rows:a2"]},
            {"cap": "The pilot pauses the hardship recommendations in two regions while the comparison runs. The vendor agrees to a contract addendum on testing evidence and explanations."}
          ]}
       ]},

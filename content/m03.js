@@ -67,6 +67,9 @@ window.UNIT_CONTENT["m03"] = {
    },
    {
     "cap": "The committee's question is on the screen: \"Which AI model does DocAssist use, and who approved it?\"",
+    "note": [
+     "rows:a3"
+    ],
     "action": {
      "aid": "record",
      "label": "Open the approval record",
@@ -111,6 +114,9 @@ window.UNIT_CONTENT["m03"] = {
        },
        {
         "cap": "Friday: the vendor names a provider that isn't on the company's approved list. Nobody in the room knows whose decision that is.",
+        "note": [
+         "rows:a3"
+        ],
         "action": {
          "aid": "reply",
          "label": "Show the vendor's reply",
@@ -136,7 +142,10 @@ window.UNIT_CONTENT["m03"] = {
       "branch": [
        {
         "who": "grace",
-        "say": "It isn't on the list. Under our AI policy, the AI governance lead should review new providers."
+        "say": "It isn't on the list. Under our AI policy, the AI governance lead should review new providers.",
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "dana",
@@ -163,14 +172,20 @@ window.UNIT_CONTENT["m03"] = {
        },
        {
         "who": "you",
-        "say": "Then the AI governance lead owns provider decisions, with an exception path for anything off the approved list. Privacy owns what data goes to the provider. The business owner owns the use and the human review. And the form gets an AI section that asks which providers and models are used."
+        "say": "Then the AI governance lead owns provider decisions, with an exception path for anything off the approved list. Privacy owns what data goes to the provider. The business owner owns the use and the human review. And the form gets an AI section that asks which providers and models are used.",
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "dana",
         "say": "And I'm accountable for how my team uses it. That's fair."
        },
        {
-        "cap": "Artifact 3 gains rows for provider disclosure at intake, provider exceptions, data-flow approval and business ownership, each with an owner and a control type. DocAssist's provider review is opened under the new process."
+        "cap": "Artifact 3 gains rows for provider disclosure at intake, provider exceptions, data-flow approval and business ownership, each with an owner and a control type. DocAssist's provider review is opened under the new process.",
+        "note": [
+         "rows:a3"
+        ]
        }
       ]
      }

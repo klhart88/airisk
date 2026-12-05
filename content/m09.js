@@ -73,11 +73,17 @@ window.UNIT_CONTENT["m09"] = {
      "label": "Open the model card's data section",
      "note": true,
      "a": "Model card, data section: Base model: third-party foundation model (licensed). Fine-tuning data: insurance correspondence corpus v3, about 210,000 documents from various industry sources, cleaned and labelled by our team. Test set: 5,000 documents from the same corpus."
-    }
+    },
+    "note": [
+     "rows:a6"
+    ]
    },
    {
     "who": "raj",
-    "say": "The corpus has been built up over years. Some of it came from partners, some from public filings. I'd have to check the rest."
+    "say": "The corpus has been built up over years. Some of it came from partners, some from public filings. I'd have to check the rest.",
+    "note": [
+     "rows:a6"
+    ]
    },
    {
     "who": "you",
@@ -121,7 +127,10 @@ window.UNIT_CONTENT["m09"] = {
          "label": "Show the vendor's notice to clients",
          "note": true,
          "a": "Vendor notice: a client has reported that its customer correspondence was included in the fine-tuning corpus without authorization. We are reviewing corpus v3. Your own files supplied in the last quarter were added to corpus v4."
-        }
+        },
+        "note": [
+         "rows:a6"
+        ]
        },
        {
         "who": "malik",
@@ -137,7 +146,10 @@ window.UNIT_CONTENT["m09"] = {
       "branch": [
        {
         "who": "raj",
-        "say": "Some partner clients contributed correspondence under their agreements. I believe it was anonymized."
+        "say": "Some partner clients contributed correspondence under their agreements. I believe it was anonymized.",
+        "note": [
+         "rows:a6"
+        ]
        },
        {
         "who": "you",
@@ -150,7 +162,10 @@ window.UNIT_CONTENT["m09"] = {
          "label": "Show the test set note",
          "note": true,
          "a": "Test set note: 5,000 documents sampled from corpus v3 after deduplication. Deduplication method: exact match only. Near-duplicates may appear in both training and test sets."
-        }
+        },
+        "note": [
+         "rows:a6"
+        ]
        },
        {
         "who": "malik",
@@ -166,7 +181,10 @@ window.UNIT_CONTENT["m09"] = {
       "branch": [
        {
         "who": "raj",
-        "say": "I can get you the partner agreements and the public-filings list. For the older material, honestly, we don't have records."
+        "say": "I can get you the partner agreements and the public-filings list. For the older material, honestly, we don't have records.",
+        "note": [
+         "rows:a6"
+        ]
        },
        {
         "who": "malik",
@@ -174,7 +192,10 @@ window.UNIT_CONTENT["m09"] = {
        },
        {
         "who": "you",
-        "say": "I'll record it as it stands: training sources partly disclosed, lineage evidence none for the older material, client data present with consent unconfirmed, test set not independent."
+        "say": "I'll record it as it stands: training sources partly disclosed, lineage evidence none for the older material, client data present with consent unconfirmed, test set not independent.",
+        "note": [
+         "rows:a6"
+        ]
        },
        {
         "cap": "DocAssist's Artifact 6 row now shows what the vendor can and can't evidence, and the gaps can be counted and reported."

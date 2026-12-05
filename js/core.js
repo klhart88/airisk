@@ -2,7 +2,7 @@
 window.PROGRAM = {
   title: "AI Risk, Governance & Audit Readiness",
   version: "Plan v0.5 · App V1 (rebuilt on the AI Fluency engine)",
-  build: "2026-12-05a",
+  build: "2026-12-05b",
 
   parts: [
     { id: "A", name: "Foundations of AI governance", end: "m03" },

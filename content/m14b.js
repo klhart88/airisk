@@ -69,15 +69,28 @@ window.UNIT_CONTENT["m14b"] = {
      "label": "Open the first-draft executive summary",
      "note": true,
      "a": "\"DocAssist (Halvern Intake) is Appendix B scenario C given an undisclosed FM supply chain, unattested sub-processors post-M&A, two silent model changes, and a pending MCP server with RW default scope. Residual risk is elevated pending CPs 1 to 5 per Artifact 2.\""
-    }
+    },
+    "note": [
+     "a5:docassist:exec_summary",
+     "a5:docassist:findings",
+     "a5:docassist:decision",
+     "a5:docassist:dependencies",
+     "a5:docassist:architecture"
+    ]
    },
    {
     "who": "morgan",
-    "say": "I don't know what half of this means. CPs?"
+    "say": "I don't know what half of this means. CPs?",
+    "note": [
+     "a5:docassist:exec_summary"
+    ]
    },
    {
     "who": "dana",
-    "say": "(from the doorway) My team's ready to go. Every week we wait costs us about forty hours."
+    "say": "(from the doorway) My team's ready to go. Every week we wait costs us about forty hours.",
+    "note": [
+     "a5:docassist:overview"
+    ]
    },
    {
     "who": "you",
@@ -87,7 +100,19 @@ window.UNIT_CONTENT["m14b"] = {
      "label": "Run DocAssist on a sample letter",
      "q": "Sample: customer letter requesting a payment pause after a hospital stay",
      "a": "Summary: customer requests a 60-day payment pause following hospitalization. Recommended next step: offer hardship plan B. Reviewer must confirm before any action."
-    }
+    },
+    "note": [
+     "a5:docassist:overview"
+    ]
+   },
+   {
+    "cap": "Behind the demo sit the harder facts: the model-change review caught only three of five changes, and customers' health details would go to a provider outside the approved platform.",
+    "note": [
+     "a5:docassist:governance",
+     "a5:docassist:dependencies",
+     "a5:docassist:regulatory",
+     "a5:docassist:architecture"
+    ]
    },
    {
     "who": "morgan",
@@ -109,7 +134,10 @@ window.UNIT_CONTENT["m14b"] = {
       "branch": [
        {
         "who": "morgan",
-        "say": "That's a list of problems. Is that a no?"
+        "say": "That's a list of problems. Is that a no?",
+        "note": [
+         "a5:docassist:exec_summary"
+        ]
        },
        {
         "who": "you",
@@ -120,7 +148,10 @@ window.UNIT_CONTENT["m14b"] = {
         "say": "I'm out of time. Send me something I can read in two minutes, and tell Dana it's on hold."
        },
        {
-        "cap": "Dana hears \"on hold\" and escalates to her own director. The committee item is deferred while two directors argue about a report neither has read."
+        "cap": "Dana hears \"on hold\" and escalates to her own director. The committee item is deferred while two directors argue about a report neither has read.",
+        "note": [
+         "a5:docassist:decision"
+        ]
        }
       ]
      },
@@ -132,7 +163,10 @@ window.UNIT_CONTENT["m14b"] = {
       "branch": [
        {
         "who": "morgan",
-        "say": "Good. Approved. Tell Dana."
+        "say": "Good. Approved. Tell Dana.",
+        "note": [
+         "a5:docassist:decision"
+        ]
        },
        {
         "cap": "Two months later, Morgan forwards an alert with one line: \"Why didn't I know about this?\"",
@@ -141,11 +175,21 @@ window.UNIT_CONTENT["m14b"] = {
          "label": "Show the forwarded alert",
          "note": true,
          "a": "DocAssist: model changed without notice (third time). Repository connector enabled by a team admin with access to all libraries. Privacy team asking why customers' medical details now go to an unvetted provider."
-        }
+        },
+        "note": [
+         "a5:docassist:monitoring",
+         "a5:docassist:architecture",
+         "a5:docassist:dependencies",
+         "a5:docassist:regulatory"
+        ]
        },
        {
         "who": "morgan",
-        "say": "Your report mentions all of this on page six. You told me \"yes.\""
+        "say": "Your report mentions all of this on page six. You told me \"yes.\"",
+        "note": [
+         "a5:docassist:exec_summary",
+         "a5:docassist:residual"
+        ]
        }
       ]
      },
@@ -157,22 +201,42 @@ window.UNIT_CONTENT["m14b"] = {
       "branch": [
        {
         "who": "morgan",
-        "say": "Clear. And if they change the AI again after we approve?"
+        "say": "Clear. And if they change the AI again after we approve?",
+        "note": [
+         "a5:docassist:monitoring"
+        ]
        },
        {
         "who": "you",
-        "say": "Our own check spots any change within a day and opens a review before staff rely on it. If something looks wrong, Dana's team can switch DocAssist off and go back to manual handling the same day. That's section eleven."
+        "say": "Our own check spots any change within a day and opens a review before staff rely on it. If something looks wrong, Dana's team can switch DocAssist off and go back to manual handling the same day. That's section eleven.",
+        "note": [
+         "a5:docassist:monitoring",
+         "a5:docassist:governance"
+        ]
        },
        {
         "who": "morgan",
-        "say": "Then I'll accept that residual risk, with a review in six months. Put my name on it, and send the committee the one-page version."
+        "say": "Then I'll accept that residual risk, with a review in six months. Put my name on it, and send the committee the one-page version.",
+        "note": [
+         "a5:docassist:residual",
+         "a5:docassist:decision",
+         "a5:docassist:exec_summary"
+        ]
        },
        {
         "who": "dana",
-        "say": "Five conditions. Which ones are mine?"
+        "say": "Five conditions. Which ones are mine?",
+        "note": [
+         "a5:docassist:remediation"
+        ]
        },
        {
-        "cap": "The report's decision section now records the recommendation, the five conditions with owners, and Morgan's acceptance of the residual risk with a review date."
+        "cap": "The report's decision section now records the recommendation, the five conditions with owners, and Morgan's acceptance of the residual risk with a review date.",
+        "note": [
+         "a5:docassist:decision",
+         "a5:docassist:remediation",
+         "a5:docassist:residual"
+        ]
        }
       ]
      }

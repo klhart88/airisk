@@ -101,7 +101,7 @@ UNIT = {
       {"who": "lena", "say": "My team works from the DocAssist summary. Let's see what it said.",
        "action": {"aid": "summary", "label": "Open DocAssist's summary", "q": "Summarize letter #4471 (billing dispute, 2 pages)",
                   "a": "Summary: customer disputes a late-payment fee on their March statement and asks for it to be removed. Recommended next step: review fee history; refund if charged in error."}},
-      {"cap": "The summary is accurate about the fee. It says nothing about the job loss.",
+      {"cap": "The summary is accurate about the fee. It says nothing about the job loss.", "note": ["rows:a2"],
        "action": {"aid": "letter", "label": "Show page two of the original letter", "note": True,
                   "a": "\"...I also need to tell you I was made redundant in February and I'm not sure I can keep up with payments. Is there anything you can do?\""}},
       {"who": "lena", "say": "My reviewer approved the fee refund. She didn't open the original. Nobody reads two pages when the summary is right there."},
@@ -113,7 +113,7 @@ UNIT = {
          "branch": [
            {"who": "lena", "say": "Technically no. Everything it said was true. It just left a bit out."},
            {"who": "omar", "say": "So it's an accuracy edge case. I'll log it and move on."},
-           {"cap": "Six weeks later the complaints log shows a pattern.",
+           {"cap": "Six weeks later the complaints log shows a pattern.", "note": ["rows:a2"],
             "action": {"aid": "log", "label": "Show the complaints log", "note": True,
                        "a": "Complaints log, pilot period: 9 complaints citing an unanswered hardship or vulnerability statement. In 8 of 9, the statement appeared after page one of the customer's letter and was absent from the DocAssist summary."}},
            {"who": "lena", "say": "Nine customers. We'd have caught that sooner if we'd asked the right question the first time."}
@@ -124,7 +124,7 @@ UNIT = {
            {"who": "omar", "say": "The vendor says 97% of key facts are captured in their benchmark. That sounds good."},
            {"who": "you", "say": "Benchmarks on what letters? A 3% miss rate is a lot if the 3% is hardship statements. Let's ask for their test set."},
            {"who": "lena", "say": "Fine, but my reviewers will still work from the summary. That's the point of the tool."},
-           {"cap": "The accuracy risk is logged. The oversight gap is not: reviewers still approve from the summary alone."}
+           {"cap": "The accuracy risk is logged. The oversight gap is not: reviewers still approve from the summary alone.", "note": ["rows:a2"]}
          ]},
         {"lv": 3, "q": "Who is harmed when a summary omits something like this, how often does it happen for hardship or vulnerability statements, and what would make a reviewer catch it before acting?", "note": "Covers the harm, the rate where it matters, and the human check.",
          "outcome": "Your L3 question covered harm to the customer and the company, the error rate for the statements that matter most, and the reviewer who had stopped reading the source. Three risk rows went into Artifact 2, each with a different control.",
@@ -132,7 +132,7 @@ UNIT = {
            {"who": "omar", "say": "The customer misses support they were entitled to. We take a complaint and possibly a conduct finding for not treating a vulnerable customer fairly."},
            {"who": "lena", "say": "And my reviewers can't catch what they never see. The summary gives no hint that page two exists."},
            {"who": "you", "say": "Then we need three things: the vendor's omission rate tested on hardship and vulnerability language, a flag in the summary when those words appear, and reviewers required to open the source before any decision on a flagged letter."},
-           {"cap": "Artifact 2 gains three rows: an omission risk (accuracy, layer 3), a vulnerable-customer harm (individual and conduct impact, layer 1) and an over-reliance risk (oversight, layer 4)."}
+           {"cap": "Artifact 2 gains three rows: an omission risk (accuracy, layer 3), a vulnerable-customer harm (individual and conduct impact, layer 1) and an over-reliance risk (oversight, layer 4).", "note": ["rows:a2"]}
          ]}
       ]},
       {"end": True, "takeaway": "A summary can be accurate and still harmful because of what it leaves out. Name who is hurt, measure the failure where it matters most, and check that the human review can actually catch it.",

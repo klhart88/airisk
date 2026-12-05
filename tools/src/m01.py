@@ -68,11 +68,11 @@ UNIT = {
     ],
     "beats": [
       {"intro": True},
-      {"who": "dana", "say": "It's just a document tool. It saves my team an hour a day. Can we get it approved this week?"},
+      {"who": "dana", "say": "It's just a document tool. It saves my team an hour a day. Can we get it approved this week?", "note": ["a1:docassist:purpose_owner", "a1:docassist:users_use"]},
       {"who": "raj", "say": "Let me show you. Drop in a customer letter and DocAssist does the rest.",
        "action": {"aid": "upload", "label": "Upload a sample letter", "q": "Customer letter: request to pause payments after a hospital stay (3 pages)",
                   "a": "Summary: customer requests a 60-day payment pause following hospitalization; mentions a hardship program. Recommended next step: offer hardship plan B. Related: 2 prior letters from this customer found in your document library."}},
-      {"cap": "In seconds it summarized a medical hardship letter, recommended an action, and pulled two older letters from the company's own document library."},
+      {"cap": "In seconds it summarized a medical hardship letter, recommended an action, and pulled two older letters from the company's own document library.", "note": ["a1:docassist:ai_capabilities", "a1:docassist:decisions", "a1:docassist:sources_grounding"]},
       {"who": "dana", "say": "See? Simple. No AI chatbot, nothing like that."},
       {"who": "you", "think": "Something wrote that summary, and something found those older letters. What is actually happening behind this screen?"},
       {"pause": True, "prompt": "What would you ask here?", "options": [
@@ -84,23 +84,23 @@ UNIT = {
            {"cap": "The intake is approved as a document tool. Three months later, a privacy review asks a question nobody had asked.",
             "action": {"aid": "later", "label": "Show the privacy review note", "note": True,
                        "a": "Privacy review: DocAssist sends full document text, including health information, to an external model provider not on the approved list. Inputs retained 30 days by that provider. No record of this in the application file."}},
-           {"who": "dana", "say": "Nobody told us it sent the letters to another company."}
+           {"who": "dana", "say": "Nobody told us it sent the letters to another company.", "note": ["a1:docassist:providers", "a1:docassist:transmitted"]}
          ]},
         {"lv": 2, "q": "Which model writes the summaries, who provides it, and what do you send to it?", "note": "Separates the application from the model and the data.",
          "outcome": "Your L2 question surfaced the external provider and what is sent, which goes straight into layers 2 and 3. But nobody asked how DocAssist reached the document library, so the connector's access went unreviewed.",
          "branch": [
            {"who": "raj", "say": "We call a third-party LLM through its API. The letter text goes to it; the provider keeps inputs for 30 days."},
-           {"who": "you", "say": "Then this is an AI application, and that provider has to be assessed. Let's record it."},
+           {"who": "you", "say": "Then this is an AI application, and that provider has to be assessed. Let's record it.", "note": ["a1:docassist:providers", "a1:docassist:hosting", "a1:docassist:transmitted"]},
            {"cap": "The provider and data flow are recorded. The library connection is not.",
             "action": {"aid": "conn", "label": "Show the connector settings", "note": True,
                        "a": "Connector: DocAssist Library Sync. Scope: read and write, entire document repository. Credentials: shared service account."}},
-           {"who": "dana", "say": "Write access to the whole repository? We only need it to read customer letters."}
+           {"who": "dana", "say": "Write access to the whole repository? We only need it to read customer letters.", "note": ["a1:docassist:integrations_mcp", "a1:docassist:permissions"]}
          ]},
         {"lv": 3, "q": "Can we trace this one request: which model and provider it goes to, what is sent and kept, what it pulls from our library, and what that connection can access or change?", "note": "Covers all four layers in one traced request.",
          "outcome": "Your L3 question traced one request across all four layers: an external provider, health data sent and kept 30 days, retrieval from the company library, and a connector with more access than the use case needs. Each one went into Artifact 1 with a question for the vendor.",
          "branch": [
            {"who": "raj", "say": "Sure. The app sends the letter text to a third-party LLM API. It also searches your library through our connector and sends the matches along as context."},
-           {"who": "raj", "say": "The connector uses a service account with read and write access across the repository. The provider keeps inputs 30 days."},
+           {"who": "raj", "say": "The connector uses a service account with read and write access across the repository. The provider keeps inputs 30 days.", "note": ["a1:docassist:providers", "a1:docassist:hosting", "a1:docassist:transmitted", "a1:docassist:integrations_mcp", "a1:docassist:permissions"]},
            {"who": "you", "say": "So it's an AI application on all four layers. Let's record the provider, the health data being sent, the 30-day retention, and cut the connector to read-only on the customer letters folder."},
            {"cap": "Dana's \"just a document tool\" now has a four-layer intake, and two vendor questions are already in writing."}
          ]}

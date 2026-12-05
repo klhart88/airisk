@@ -98,8 +98,8 @@ UNIT = {
       {"who": "malik", "say": "Before ours go in, what's already in there?"},
       {"cap": "Raj opens the model card for the tuned model.",
        "action": {"aid": "card", "label": "Open the model card's data section", "note": True,
-                  "a": "Model card, data section: Base model: third-party foundation model (licensed). Fine-tuning data: insurance correspondence corpus v3, about 210,000 documents from various industry sources, cleaned and labelled by our team. Test set: 5,000 documents from the same corpus."}},
-      {"who": "raj", "say": "The corpus has been built up over years. Some of it came from partners, some from public filings. I'd have to check the rest."},
+                  "a": "Model card, data section: Base model: third-party foundation model (licensed). Fine-tuning data: insurance correspondence corpus v3, about 210,000 documents from various industry sources, cleaned and labelled by our team. Test set: 5,000 documents from the same corpus."}, "note": ["rows:a6"]},
+      {"who": "raj", "say": "The corpus has been built up over years. Some of it came from partners, some from public filings. I'd have to check the rest.", "note": ["rows:a6"]},
       {"who": "you", "say": "Let me ask DocAssist something.",
        "action": {"aid": "probe", "label": "Ask the tuned model to draft a sample reply", "q": "Draft a reply to a customer asking to pause payments after surgery.",
                   "a": "Draft: 'Dear Ms. Okafor, following your procedure at Riverside Clinic on 14 March, we have placed your policy 44-1093 on a 60-day hold...' (No such customer or policy was provided in the prompt.)"}},
@@ -113,25 +113,25 @@ UNIT = {
            {"who": "malik", "say": "Fine. Let's schedule the transfer of our files."},
            {"cap": "Months later, another client of the vendor raises a concern.",
             "action": {"aid": "letter", "label": "Show the vendor's notice to clients", "note": True,
-                       "a": "Vendor notice: a client has reported that its customer correspondence was included in the fine-tuning corpus without authorization. We are reviewing corpus v3. Your own files supplied in the last quarter were added to corpus v4."}},
+                       "a": "Vendor notice: a client has reported that its customer correspondence was included in the fine-tuning corpus without authorization. We are reviewing corpus v3. Your own files supplied in the last quarter were added to corpus v4."}, "note": ["rows:a6"]},
            {"who": "malik", "say": "So their customers' letters were in the model we approved, and now ours are in the next one."}
          ]},
         {"lv": 2, "q": "Does the fine-tuning corpus include customer documents, from us or from your other clients?", "note": "Targets customer data in training (C8).",
          "outcome": "Your L2 question exposed client documents in the corpus, a serious C8 finding. But you didn't ask for evidence of sources and rights or how the test set was kept separate, so the 93 percent and the rest of the corpus stayed unverified, and the gap wasn't recorded for the inventory.",
          "branch": [
-           {"who": "raj", "say": "Some partner clients contributed correspondence under their agreements. I believe it was anonymized."},
+           {"who": "raj", "say": "Some partner clients contributed correspondence under their agreements. I believe it was anonymized.", "note": ["rows:a6"]},
            {"who": "you", "say": "That draft suggests it wasn't. We won't send our files until that's resolved."},
            {"cap": "The file transfer is paused. The rest of the corpus, and the test score, go unexamined.",
             "action": {"aid": "test", "label": "Show the test set note", "note": True,
-                       "a": "Test set note: 5,000 documents sampled from corpus v3 after deduplication. Deduplication method: exact match only. Near-duplicates may appear in both training and test sets."}},
+                       "a": "Test set note: 5,000 documents sampled from corpus v3 after deduplication. Deduplication method: exact match only. Near-duplicates may appear in both training and test sets."}, "note": ["rows:a6"]},
            {"who": "malik", "say": "So the 93 percent may be inflated too. We never asked."}
          ]},
         {"lv": 3, "q": "Can you show us, in writing, the sources of corpus v3 and the rights for each, whether any client or customer data is in it, how the test set was kept separate, and what lineage records you have? We'll record your answers, or their absence, in our inventory.", "note": "Asks for provenance, lineage, customer data and test separation, and records the result.",
          "outcome": "Your L3 question turned an assertion into a list of evidence requests. The vendor could document only part of the corpus; client data with unclear consent, a weak test separation and no lineage records were all recorded in Artifact 6 as findings, and the file transfer waits on the answers.",
          "branch": [
-           {"who": "raj", "say": "I can get you the partner agreements and the public-filings list. For the older material, honestly, we don't have records."},
+           {"who": "raj", "say": "I can get you the partner agreements and the public-filings list. For the older material, honestly, we don't have records.", "note": ["rows:a6"]},
            {"who": "malik", "say": "Then our files don't go in, and the leaked details in that draft go to privacy today."},
-           {"who": "you", "say": "I'll record it as it stands: training sources partly disclosed, lineage evidence none for the older material, client data present with consent unconfirmed, test set not independent."},
+           {"who": "you", "say": "I'll record it as it stands: training sources partly disclosed, lineage evidence none for the older material, client data present with consent unconfirmed, test set not independent.", "note": ["rows:a6"]},
            {"cap": "DocAssist's Artifact 6 row now shows what the vendor can and can't evidence, and the gaps can be counted and reported."}
          ]}
       ]},

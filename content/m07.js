@@ -94,7 +94,10 @@ window.UNIT_CONTENT["m07"] = {
      "label": "Open the third-party file",
      "note": true,
      "a": "Third-party file, DocAssist. SOC 2 Type II (vendor infrastructure): received. Pen test: received. Sub-processors listed: cloud hosting provider. AI model provider: not listed. Model change notification: not in contract. Contingency if model provider unavailable: not asked."
-    }
+    },
+    "note": [
+     "rows:a3"
+    ]
    },
    {
     "who": "you",
@@ -125,7 +128,10 @@ window.UNIT_CONTENT["m07"] = {
          "label": "Show the vendor email",
          "note": true,
          "a": "Vendor notice: \"We've upgraded DocAssist to a new foundation model for better accuracy.\" Since the change, summaries are longer and one recommendation category has been renamed. Third-party file: model provider not recorded; no basis to reassess."
-        }
+        },
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "tom",
@@ -154,7 +160,10 @@ window.UNIT_CONTENT["m07"] = {
          "label": "Show the GOVERN 6 check",
          "note": true,
          "a": "Recorded: model provider and model (MAP 4). Not recorded: provider's IP and data terms passed through to us (GOVERN 6.1). Contingency if the provider fails or is replaced (GOVERN 6.2). Monitoring of the pre-trained model and notice of changes (MANAGE 3.2)."
-        }
+        },
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "tom",
@@ -178,7 +187,10 @@ window.UNIT_CONTENT["m07"] = {
        },
        {
         "who": "you",
-        "say": "Then we'll record the provider in layer 2 and add three approval conditions: written model and provider disclosure, contractual notice before model changes, and a tested fallback. I'll map them to GOVERN 6.1, 6.2, MAP 4.1 and MANAGE 3.2, and to ISO 42001 A.10."
+        "say": "Then we'll record the provider in layer 2 and add three approval conditions: written model and provider disclosure, contractual notice before model changes, and a tested fallback. I'll map them to GOVERN 6.1, 6.2, MAP 4.1 and MANAGE 3.2, and to ISO 42001 A.10.",
+        "note": [
+         "rows:a3"
+        ]
        },
        {
         "who": "tom",

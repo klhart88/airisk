@@ -70,7 +70,28 @@ window.UNIT_CONTENT["m11b"] = {
      "label": "Open the questionnaire reply",
      "note": true,
      "a": "Q1 Model provider: \"DocAssist runs on our proprietary DocAssist Intelligence Engine.\" Q2 Third-party models: \"No third-party models are used for our core IP.\" Q5 Data transmission: \"Data is processed securely in our cloud.\" Q6 Training: \"We may use de-identified data to improve the service.\" Q7 Change notification: \"We notify customers of material changes at our discretion.\""
-    }
+    },
+    "note": [
+     "qa:docassist:q1",
+     "qa:docassist:q2",
+     "qa:docassist:q5",
+     "qa:docassist:q6",
+     "qa:docassist:q7"
+    ]
+   },
+   {
+    "cap": "The reply skips Q3 and Q4, with nothing on hosting or the fallback model found in M11a, and leaves questions 8 to 14 blank.",
+    "note": [
+     "qa:docassist:q3",
+     "qa:docassist:q4",
+     "qa:docassist:q8",
+     "qa:docassist:q9",
+     "qa:docassist:q10",
+     "qa:docassist:q11",
+     "qa:docassist:q12",
+     "qa:docassist:q13",
+     "qa:docassist:q14"
+    ]
    },
    {
     "who": "mei",
@@ -80,10 +101,17 @@ window.UNIT_CONTENT["m11b"] = {
      "label": "Show the client case study",
      "note": true,
      "a": "Client case study (public): \"DocAssist is built on a leading third-party foundation model, fine-tuned by the vendor for insurance documents. Implementation took six weeks.\" No provider is named."
-    }
+    },
+    "note": [
+     "qa:docassist:q2",
+     "rows:a6"
+    ]
    },
    {
-    "cap": "The reply says \"no third-party models for our core IP.\" The case study says the product is built on one. Both could be true, and the questionnaire was worded to allow both."
+    "cap": "The reply says \"no third-party models for our core IP.\" The case study says the product is built on one. Both could be true, and the questionnaire was worded to allow both.",
+    "note": [
+     "qa:docassist:q2"
+    ]
    },
    {
     "who": "raj",
@@ -117,6 +145,10 @@ window.UNIT_CONTENT["m11b"] = {
        },
        {
         "cap": "The inventory entry reads \"Model ownership: proprietary. Provider: n/a.\" Four months later, a renewal notice arrives.",
+        "note": [
+         "qa:docassist:q7",
+         "qa:docassist:q8"
+        ],
         "action": {
          "aid": "l1later",
          "label": "Show the renewal notice",
@@ -138,11 +170,18 @@ window.UNIT_CONTENT["m11b"] = {
       "branch": [
        {
         "who": "raj",
-        "say": "Fine. Yes, we fine-tune a third-party foundation model. I can't name it in writing."
+        "say": "Fine. Yes, we fine-tune a third-party foundation model. I can't name it in writing.",
+        "note": [
+         "qa:docassist:q1",
+         "qa:docassist:q2"
+        ]
        },
        {
         "who": "you",
-        "say": "Then the provider is undisclosed, and this stays scenario C until it's named."
+        "say": "Then the provider is undisclosed, and this stays scenario C until it's named.",
+        "note": [
+         "rows:a6"
+        ]
        },
        {
         "cap": "The vendor names the provider a week later under NDA. Approval follows. The contract is signed unchanged.",
@@ -151,7 +190,13 @@ window.UNIT_CONTENT["m11b"] = {
          "label": "Show the contract review note",
          "note": true,
          "a": "Contract review: no change-notification clause; \"service improvement\" use of de-identified data permitted; no AI sub-processor list; retention at the foundation provider not addressed."
-        }
+        },
+        "note": [
+         "qa:docassist:q6",
+         "qa:docassist:q7",
+         "qa:docassist:q9",
+         "qa:docassist:q13"
+        ]
        },
        {
         "who": "mei",
@@ -167,18 +212,37 @@ window.UNIT_CONTENT["m11b"] = {
       "branch": [
        {
         "who": "raj",
-        "say": "Under NDA, yes. It's a fine-tuned version of a named foundation model, through the provider's enterprise API. The provider keeps inputs 30 days; we don't train on customer data, but our terms allow it."
+        "say": "Under NDA, yes. It's a fine-tuned version of a named foundation model, through the provider's enterprise API. The provider keeps inputs 30 days; we don't train on customer data, but our terms allow it.",
+        "note": [
+         "qa:docassist:q1",
+         "qa:docassist:q2",
+         "qa:docassist:q3",
+         "qa:docassist:q8",
+         "qa:docassist:q9",
+         "qa:docassist:q6"
+        ]
        },
        {
         "who": "you",
-        "say": "Then we need the terms to match what you just said: no training without written consent, an AI sub-processor list, and 60 days' notice before any model or provider change."
+        "say": "Then we need the terms to match what you just said: no training without written consent, an AI sub-processor list, and 60 days' notice before any model or provider change.",
+        "note": [
+         "qa:docassist:q6",
+         "qa:docassist:q13",
+         "qa:docassist:q7"
+        ]
        },
        {
         "who": "mei",
-        "say": "I'll draft the clauses. And the inventory entry gets the provider, the version and today's date as last verified."
+        "say": "I'll draft the clauses. And the inventory entry gets the provider, the version and today's date as last verified.",
+        "note": [
+         "rows:a6"
+        ]
        },
        {
-        "cap": "The questionnaire now holds answers you can check, the contract holds the commitments, and DocAssist's inventory entry says scenario B instead of \"proprietary.\""
+        "cap": "The questionnaire now holds answers you can check, the contract holds the commitments, and DocAssist's inventory entry says scenario B instead of \"proprietary.\"",
+        "note": [
+         "rows:a6"
+        ]
        }
       ]
      }

@@ -100,12 +100,12 @@ UNIT = {
       {"who": "dana", "say": "Have you seen this? DocAssist will file the letters for us now. My team will love it."},
       {"who": "raj", "say": "It's called DocAssist Connect. Here's the announcement.",
        "action": {"aid": "notice", "label": "Open the release announcement", "note": True,
-                  "a": "DocAssist Connect (new): an MCP connection that lets DocAssist search, read, rename and file documents in your document repository. Enabled for all tenants from the next release. Uses a single admin-approved service account with repository-wide read and write access. Disable via support ticket."}},
-      {"cap": "A connector to the company's repository, with read and write access everywhere, on by default, through one shared account, and switched off only by raising a ticket with the vendor."},
+                  "a": "DocAssist Connect (new): an MCP connection that lets DocAssist search, read, rename and file documents in your document repository. Enabled for all tenants from the next release. Uses a single admin-approved service account with repository-wide read and write access. Disable via support ticket."}, "note": ["rows:a3"]},
+      {"cap": "A connector to the company's repository, with read and write access everywhere, on by default, through one shared account, and switched off only by raising a ticket with the vendor.", "note": ["rows:a3"]},
       {"who": "raj", "say": "It's the same app and the same model. It's just a feature update, so your existing approval covers it."},
       {"who": "dana", "say": "Let me try it on the demo tenant.",
        "action": {"aid": "try", "label": "Ask DocAssist to file a letter", "q": "File this hardship letter with the customer's other correspondence.",
-                  "a": "Done. I searched the repository, found 3 folders matching the customer's name (including one in HR › Employee Relations), moved the letter to the most recent match, and renamed it \"Hardship_request_final.\""}},
+                  "a": "Done. I searched the repository, found 3 folders matching the customer's name (including one in HR › Employee Relations), moved the letter to the most recent match, and renamed it \"Hardship_request_final.\""}, "note": ["rows:a3"]},
       {"who": "dana", "say": "HR? Why could it even see HR folders?"},
       {"who": "you", "think": "Same app, same model, but it can now reach and change the whole repository. Is this still the system we approved?"},
       {"pause": True, "prompt": "What would you ask here?", "options": [
@@ -116,26 +116,26 @@ UNIT = {
            {"who": "dana", "say": "Great. Let's leave it on."},
            {"cap": "Connect goes live with the next release. Two weeks later, an incident ticket is opened.",
             "action": {"aid": "l1later", "label": "Show the incident ticket", "note": True,
-                       "a": "Incident: DocAssist moved 37 customer letters into an HR folder and renamed several. Disabling Connect required a vendor support ticket; it took 3 days. No reassessment or Artifact 1 change-trigger entry exists for the connector."}},
+                       "a": "Incident: DocAssist moved 37 customer letters into an HR folder and renamed several. Disabling Connect required a vendor support ticket; it took 3 days. No reassessment or Artifact 1 change-trigger entry exists for the connector."}, "note": ["rows:a3"]},
            {"who": "dana", "say": "Three days to switch it off? And we never reviewed it at all?"}
          ]},
         {"lv": 2, "q": "What exactly will Connect be able to read and change, and with whose credentials?", "note": "Reviews the connector's reach, actions and identity.",
          "outcome": "Your L2 question reviewed the access and got it narrowed. But it wasn't logged as a change trigger, so the inventory and controls weren't updated, and nobody secured an off switch the company could use itself.",
          "branch": [
            {"who": "raj", "say": "Read and write across the repository, through one service account. We can narrow it to a folder if you ask."},
-           {"who": "you", "say": "Then narrow it: read-only on the claims correspondence folder, and filing only into that folder."},
+           {"who": "you", "say": "Then narrow it: read-only on the claims correspondence folder, and filing only into that folder.", "note": ["rows:a3"]},
            {"cap": "The scope is narrowed. Six weeks later, a monitoring alert fires.",
             "action": {"aid": "l2later", "label": "Show the monitoring alert", "note": True,
-                       "a": "Alert: DocAssist Connect renamed 120 files in claims correspondence overnight after a vendor update. Disabling requires a vendor support ticket. Artifact 6 still lists \"Integrations: library read connector only.\""}},
+                       "a": "Alert: DocAssist Connect renamed 120 files in claims correspondence overnight after a vendor update. Disabling requires a vendor support ticket. Artifact 6 still lists \"Integrations: library read connector only.\""}, "note": ["rows:a3"]},
            {"who": "dana", "say": "We narrowed it, but we still can't turn it off ourselves, and our records don't even show it exists."}
          ]},
         {"lv": 3, "q": "This is a change trigger. Can Connect stay off for us until we reassess it, and can you show what it can read, write and execute, whose credentials it uses, and how we can disconnect it ourselves without breaking DocAssist?", "note": "Logs the trigger, keeps it off by default, and covers reach, actions, identity and the off switch.",
          "outcome": "Your L3 question treated Connect as a change trigger. It stayed off pending review, the reassessment narrowed it to read-only on one folder with per-user permissions, the company got its own off switch, and Artifacts 1, 3 and 6 were updated.",
          "branch": [
            {"who": "raj", "say": "We can hold it off for your tenant. It uses one service account today, but it supports per-user permissions, and there's an admin toggle we can enable for you."},
-           {"who": "you", "say": "Then the conditions are: off by default, read-only on the claims correspondence folder, filing only with a handler's confirmation, per-user permissions, and the admin toggle in our hands."},
+           {"who": "you", "say": "Then the conditions are: off by default, read-only on the claims correspondence folder, filing only with a handler's confirmation, per-user permissions, and the admin toggle in our hands.", "note": ["rows:a3"]},
            {"who": "dana", "say": "Fine by me, as long as my team gets it eventually. Who signs off?"},
-           {"cap": "The change trigger is logged in Artifact 1, the connector is in the inventory with its real access, and Artifact 3 gains a control: new integrations stay off until reassessed, with a company-held off switch."}
+           {"cap": "The change trigger is logged in Artifact 1, the connector is in the inventory with its real access, and Artifact 3 gains a control: new integrations stay off until reassessed, with a company-held off switch.", "note": ["rows:a3"]}
          ]}
       ]},
       {"end": True, "takeaway": "A new connector is a change trigger even when the app and model are unchanged. Keep it off until reassessed, limit what it can reach and do, and make sure the company, not the vendor, holds the off switch.",

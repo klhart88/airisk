@@ -73,6 +73,9 @@ window.UNIT_CONTENT["m02"] = {
    },
    {
     "cap": "The summary is accurate about the fee. It says nothing about the job loss.",
+    "note": [
+     "rows:a2"
+    ],
     "action": {
      "aid": "letter",
      "label": "Show page two of the original letter",
@@ -112,6 +115,9 @@ window.UNIT_CONTENT["m02"] = {
        },
        {
         "cap": "Six weeks later the complaints log shows a pattern.",
+        "note": [
+         "rows:a2"
+        ],
         "action": {
          "aid": "log",
          "label": "Show the complaints log",
@@ -144,7 +150,10 @@ window.UNIT_CONTENT["m02"] = {
         "say": "Fine, but my reviewers will still work from the summary. That's the point of the tool."
        },
        {
-        "cap": "The accuracy risk is logged. The oversight gap is not: reviewers still approve from the summary alone."
+        "cap": "The accuracy risk is logged. The oversight gap is not: reviewers still approve from the summary alone.",
+        "note": [
+         "rows:a2"
+        ]
        }
       ]
      },
@@ -167,7 +176,10 @@ window.UNIT_CONTENT["m02"] = {
         "say": "Then we need three things: the vendor's omission rate tested on hardship and vulnerability language, a flag in the summary when those words appear, and reviewers required to open the source before any decision on a flagged letter."
        },
        {
-        "cap": "Artifact 2 gains three rows: an omission risk (accuracy, layer 3), a vulnerable-customer harm (individual and conduct impact, layer 1) and an over-reliance risk (oversight, layer 4)."
+        "cap": "Artifact 2 gains three rows: an omission risk (accuracy, layer 3), a vulnerable-customer harm (individual and conduct impact, layer 1) and an over-reliance risk (oversight, layer 4).",
+        "note": [
+         "rows:a2"
+        ]
        }
       ]
      }

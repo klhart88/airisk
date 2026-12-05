@@ -93,12 +93,12 @@ UNIT = {
       {"who": "dana", "say": "We've been at this for months. Can't we approve it with a note and sort the rest out later?"},
       {"cap": "You open the file to see where it stands.",
        "action": {"aid": "status", "label": "Open the file status", "note": True,
-                  "a": "Artifact 1: layer 2 sub-processors, layer 4 autonomy and downstream systems, and change trigger blank. Artifact 2: 14 risks; 5 with no residual rating, 3 with no owner. Artifact 3: monitoring and change-trigger controls defined; 4 with no framework reference. Artifact 4: model-change review ineffective (3 of 5 changes reviewed). Artifact 6: last verified before the acquisition."}},
-      {"cap": "Four threads are still open: a provider named only after the case study, and not on the approved list; two unannounced model changes since the acquisition; the acquirer's silence on notification terms; and a new repository connector."},
+                  "a": "Artifact 1: layer 2 sub-processors, layer 4 autonomy and downstream systems, and change trigger blank. Artifact 2: 14 risks; 5 with no residual rating, 3 with no owner. Artifact 3: monitoring and change-trigger controls defined; 4 with no framework reference. Artifact 4: model-change review ineffective (3 of 5 changes reviewed). Artifact 6: last verified before the acquisition."}, "note": ["rows:a2", "rows:a3", "rows:a6"]},
+      {"cap": "Four threads are still open: a provider named only after the case study, and not on the approved list; two unannounced model changes since the acquisition; the acquirer's silence on notification terms; and a new repository connector.", "note": ["a1:docassist:subprocessors", "a1:docassist:trigger", "rows:a2", "rows:a6"]},
       {"who": "you", "say": "Let's see what that connector would actually do.",
        "action": {"aid": "mcp", "label": "Ask the app about the repository connector", "q": "What will the repository connector be able to do once enabled?",
-                  "a": "Halvern Connect (MCP) lets the assistant search, read, tag and file documents in your repository. Default scope: all libraries. Enable it from Settings > Integrations."}},
-      {"who": "dana", "say": "Tagging and filing would save my team even more time. It's just a setting."},
+                  "a": "Halvern Connect (MCP) lets the assistant search, read, tag and file documents in your repository. Default scope: all libraries. Enable it from Settings > Integrations."}, "note": ["a1:docassist:agents_autonomy", "a1:docassist:downstream", "rows:a6"]},
+      {"who": "dana", "say": "Tagging and filing would save my team even more time. It's just a setting.", "note": ["a1:docassist:agents_autonomy"]},
       {"who": "you", "think": "Four complications, one decision. Which Appendix B scenario are we really in, and what would have to be true to approve?"},
       {"pause": True, "prompt": "What would you ask here?", "options": [
         {"lv": 1, "q": "Are all the artifact fields filled in, so we can submit the file on time?", "note": "Treats completeness as filled fields.",
@@ -107,7 +107,7 @@ UNIT = {
            {"who": "dana", "say": "I can fill the blanks tonight. Most of it is copy and paste."},
            {"cap": "The file goes in on time, every field complete.",
             "action": {"aid": "minutes", "label": "Show the committee minutes", "note": True,
-                       "a": "Item 3, DocAssist: deferred. The chair asked which Appendix B scenario applies and what conditions are proposed; the file did not say. Artifact 2 credits the model-change review control in full although Artifact 4 found it ineffective."}},
+                       "a": "Item 3, DocAssist: deferred. The chair asked which Appendix B scenario applies and what conditions are proposed; the file did not say. Artifact 2 credits the model-change review control in full although Artifact 4 found it ineffective."}, "note": ["rows:a2", "rows:a3"]},
            {"who": "lena", "say": "They'll look at it again next month. They want a recommendation, not a form."}
          ]},
         {"lv": 2, "q": "The provider isn't on our approved list, so this is scenario B. Should we recommend approval subject to a provider assessment?", "note": "Applies Appendix B to the provider, but only to the provider.",
@@ -116,17 +116,17 @@ UNIT = {
            {"who": "lena", "say": "Scenario B with one condition. The committee will like that it's simple."},
            {"cap": "DocAssist is approved subject to a provider assessment. Six weeks later, a change-monitoring alert fires.",
             "action": {"aid": "alert", "label": "Show the alert", "note": True,
-                       "a": "Version detection: model ID changed (third change since July). Integration log: Halvern Connect enabled by a team admin, scope all libraries, read and write. No review ticket."}},
+                       "a": "Version detection: model ID changed (third change since July). Integration log: Halvern Connect enabled by a team admin, scope all libraries, read and write. No review ticket."}, "note": ["a1:docassist:trigger", "a1:docassist:agents_autonomy", "a1:docassist:downstream", "rows:a6", "rows:a3"]},
            {"who": "dana", "say": "The approval only mentioned the provider. Nobody said the connector needed anything."}
          ]},
         {"lv": 3, "q": "Taking all four complications together, which Appendix B scenario applies today, what conditions would make DocAssist approvable, and which residual risks must leadership accept or treat, with an owner for each?", "note": "Integrates the complications into one decision, conditions and owned residual risk.",
          "outcome": "Your L3 question produced a defensible recommendation: scenario C today because of silent changes and stale vendor evidence, a checkable path to B through conditions precedent, the connector held off until scoped, and three residual risks each with a named owner.",
          "branch": [
-           {"who": "you", "say": "Today it's scenario C: the vendor changed models twice without notice and the acquirer hasn't confirmed the provider or the notification terms. So: withhold approval for now, and approve once the conditions are met."},
-           {"who": "you", "say": "Before go-live: the acquirer's written attestation and a re-signed notification clause, a provider assessment or exception, automatic review on every detected change, and the connector off until it's read-only on the customer-letters library."},
+           {"who": "you", "say": "Today it's scenario C: the vendor changed models twice without notice and the acquirer hasn't confirmed the provider or the notification terms. So: withhold approval for now, and approve once the conditions are met.", "note": ["a1:docassist:subprocessors", "a1:docassist:trigger", "rows:a6"]},
+           {"who": "you", "say": "Before go-live: the acquirer's written attestation and a re-signed notification clause, a provider assessment or exception, automatic review on every detected change, and the connector off until it's read-only on the customer-letters library.", "note": ["rows:a3", "a1:docassist:agents_autonomy"]},
            {"who": "dana", "say": "And after that, what's still on us?"},
-           {"who": "you", "say": "Summaries that miss a fact despite review, dependence on an off-platform provider, and changes between detection runs. Each goes to an owner for leadership to accept or treat. You'd own the first."},
-           {"cap": "Lena puts it on the agenda as \"Conditional: scenario C today, approvable as B once five conditions are met\", with the residual risks listed for acceptance."}
+           {"who": "you", "say": "Summaries that miss a fact despite review, dependence on an off-platform provider, and changes between detection runs. Each goes to an owner for leadership to accept or treat. You'd own the first.", "note": ["rows:a2", "a1:docassist:downstream"]},
+           {"cap": "Lena puts it on the agenda as \"Conditional: scenario C today, approvable as B once five conditions are met\", with the residual risks listed for acceptance.", "note": ["rows:a2"]}
          ]}
       ]},
       {"end": True, "takeaway": "A capstone file is complete when its threads join and it ends in a decision. Apply the most severe Appendix B scenario today's facts support, write conditions that can be checked, and name an owner for every residual risk leadership must accept or treat.",

@@ -100,11 +100,11 @@ UNIT = {
     "beats": [
       {"intro": True},
       {"who": "priya", "say": "The vendor signs as our processor, which is standard. But there's a clause I don't like."},
-      {"cap": "Priya shares the clause.",
+      {"cap": "Priya shares the clause.", "note": ["a1:docassist:training_use", "a1:docassist:retention", "a1:docassist:flows", "rows:a2"],
        "action": {"aid": "clause", "label": "Show the data processing clause", "note": True,
                   "a": "Section 4.3: \"Vendor and its service providers may use Customer Inputs and Outputs, including in aggregated or de-identified form, for service improvement and the development of new features.\" Section 7.1: \"Inputs are retained for up to 30 days.\""}},
       {"who": "dana", "say": "Every vendor has a clause like that. It just means they fix bugs."},
-      {"who": "priya", "say": "Our letters include health details and hardship situations. I want to know what \"improvement\" means before we sign."},
+      {"who": "priya", "say": "Our letters include health details and hardship situations. We take them in to handle each customer's own request, and that's all our privacy notice covers. I want to know what \"improvement\" means before we sign.", "note": ["a1:docassist:sensitive_categories", "a1:docassist:lawful_basis"]},
       {"cap": "You check the vendor's public help center.",
        "action": {"aid": "help", "label": "Ask the vendor help center about training", "q": "Are customer documents used to train DocAssist's AI?",
                   "a": "DocAssist continuously improves its models using anonymized customer interactions. Enterprise customers can request an opt-out through their account manager."}},
@@ -115,8 +115,8 @@ UNIT = {
          "outcome": "Your L1 question got a reassuring answer about anonymization, but nobody pinned down what \"service improvement\" covers, whether the model provider also uses the data, or which sensitive data is involved. The clause was signed as written.",
          "branch": [
            {"who": "dana", "say": "I asked the account manager. She says only anonymized data is used, and it's industry standard."},
-           {"who": "priya", "say": "That's a sales answer. The contract still says \"service improvement and new features\" for the vendor and its service providers."},
-           {"cap": "The contract is signed unchanged. A month later, a customer asks a question nobody can answer.",
+           {"who": "priya", "say": "That's a sales answer. The contract still says \"service improvement and new features\" for the vendor and its service providers.", "note": ["a1:docassist:training_use", "a1:docassist:flows"]},
+           {"cap": "The contract is signed unchanged. A month later, a customer asks a question nobody can answer.", "note": ["rows:a2", "a1:docassist:sensitive_categories"],
             "action": {"aid": "dsar", "label": "Show the customer's request", "note": True,
                        "a": "Customer request: \"I sent you a letter about my medical treatment. Has it been used to train any AI system, and by which companies?\" Internal note: vendor has not confirmed which service providers received the letter or whether it was de-identified before use."}},
            {"who": "priya", "say": "We're the controller. We have to answer her, and we can't."}
@@ -124,18 +124,18 @@ UNIT = {
         {"lv": 2, "q": "What exactly does \"service improvement\" include, does it cover training or fine-tuning, and can we opt out in the contract?", "note": "Turns the clause into specific uses and a contractual fix.",
          "outcome": "Your L2 question got training excluded by contract for the vendor. But it didn't ask about the model provider behind it, the health data in scope, or the retention, so layer 3 of Artifact 1 still has gaps.",
          "branch": [
-           {"who": "priya", "say": "The vendor confirms it includes fine-tuning their summarization model. They'll add an enterprise opt-out to the contract."},
+           {"who": "priya", "say": "The vendor confirms it includes fine-tuning their summarization model. They'll add an enterprise opt-out to the contract.", "note": ["a1:docassist:training_use"]},
            {"who": "dana", "say": "Great. Opt out, sign, done."},
-           {"cap": "The opt-out is added for the vendor. Nobody asked whether \"its service providers\" includes the third-party LLM provider, which keeps inputs for 30 days under its own terms."},
+           {"cap": "The opt-out is added for the vendor. Nobody asked whether \"its service providers\" includes the third-party LLM provider, which keeps inputs for 30 days under its own terms.", "note": ["a1:docassist:flows", "a1:docassist:retention", "rows:a2"]},
            {"who": "priya", "say": "We fixed our contract with the vendor. We don't know what the provider's terms say."}
          ]},
         {"lv": 3, "q": "If the vendor and its model provider use our customers' letters for their own improvement, they're acting as controllers, not just processors. Which data, including health data, would be used, by whom, for how long, and can we contract it out for both before we sign?", "note": "Covers role, sensitive data, the sub-processor, retention and the contractual fix.",
          "outcome": "Your L3 question covered the controller-processor issue, the health data in scope, the model provider as sub-processor and the retention, and got a contractual fix for all of them. Layer 3 of Artifact 1 and two privacy risks in Artifact 2 were recorded from it.",
          "branch": [
-           {"who": "priya", "say": "Right. If they train on health letters for their own product, they need their own lawful basis, and our privacy notice doesn't cover it. That's a problem for us as controller."},
+           {"who": "priya", "say": "Right. If they train on health letters for their own product, they need their own lawful basis, and our privacy notice doesn't cover it. That's a problem for us as controller.", "note": ["a1:docassist:lawful_basis", "a1:docassist:sensitive_categories", "rows:a2"]},
            {"who": "dana", "say": "So what do we need from them?"},
-           {"who": "you", "say": "No training or fine-tuning on our data by the vendor or the model provider; improvement use limited to our own service; the provider listed as a sub-processor with the same terms; retention set and justified; and notice before any change."},
-           {"cap": "The vendor agrees to an enterprise addendum. Artifact 1 records the lawful basis, health data as a sensitive category, 30-day retention at the provider, no training use, and the data flow through the sub-processor."}
+           {"who": "you", "say": "No training or fine-tuning on our data by the vendor or the model provider; improvement use limited to our own service; the provider listed as a sub-processor with the same terms; retention set and justified; and notice before any change.", "note": ["a1:docassist:training_use", "a1:docassist:flows", "a1:docassist:retention"]},
+           {"cap": "The vendor agrees to an enterprise addendum. Artifact 1 records the lawful basis, health data as a sensitive category, 30-day retention at the provider, no training use, and the data flow through the sub-processor.", "note": ["a1:docassist:lawful_basis", "a1:docassist:sensitive_categories", "a1:docassist:retention", "a1:docassist:training_use", "a1:docassist:flows", "rows:a2"]}
          ]}
       ]},
       {"end": True, "takeaway": "\"Service improvement\" can turn a processor into a controller of your customers' data. Find out what it covers, who it covers (including the model provider), which sensitive data is in scope and how long it's kept, and fix it in the contract before you sign.",
