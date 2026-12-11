@@ -96,7 +96,7 @@
         <textarea id="qra-text" rows="3" placeholder="${followUp ? (SR ? "Tap Record and ask a follow-up" : "Type a follow-up") : (SR ? "Tap Record and ask the question" : "Type the question")}">${esc(lastQuestion)}</textarea>
       </div>
       <div class="qra-controls">
-        ${SR ? `<button id="qra-rec" class="qra-rec ${listening ? "on" : ""}" aria-label="${listening ? "Stop recording" : followUp ? "Record a follow-up" : "Record"}"><span></span>${listening ? "Stop" : followUp ? "Follow-up" : "Record"}</button>` : ""}
+        ${SR ? `<button id="qra-rec" class="qra-rec ${listening ? "on" : ""}" aria-label="${listening ? "Stop recording" : "Record"}"><span></span>${listening ? "Stop" : "Record"}</button>` : ""}
         <button id="qra-ask" class="btn primary">Ask</button>
         <button id="qra-clear" class="btn" title="${followUp ? "Clear the conversation and start a new topic" : "Clear"}">${followUp || pending ? "New topic" : "Clear"}</button>
       </div>
