@@ -1,6 +1,6 @@
 /* Offline support: serve the app shell from cache, refresh it in the background.
    Bump VERSION whenever you deploy changed files. Supabase requests are never cached. */
-const VERSION = "airisk-2026-12-05c";
+const VERSION = "airisk-2026-12-11a";
 const SHELL = [
   "./", "index.html", "css/app.css", "js/config.js", "js/vendor/supabase.js", "js/core.js", "content/artifacts.js", "content/m01.js", "content/m02.js", "content/m03.js", "content/m04.js", "content/m05.js", "content/m06.js", "content/m07.js", "content/m08.js", "content/m09.js", "content/m10.js", "content/m11a.js", "content/m11b.js", "content/m12.js", "content/m13.js", "content/m14a.js", "content/m14b.js", "content/readiness.js", "js/store.js", "js/engine.js", "js/exports.js", "js/app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "advisor.html", "advisor.webmanifest", "css/advisor.css", "js/ai-provider.js", "js/advisor.js"
 ];
