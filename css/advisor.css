@@ -23,6 +23,13 @@ body.qra main { max-width: 640px; padding-bottom: calc(32px + var(--safe-b)); }
 .qra-answer { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
 .qra-answer.empty { display: none; }
 #qra-answer-text { font-size: 1.12rem; line-height: 1.55; white-space: pre-wrap; min-height: 1.5em; }
+.qra-asked { margin: 0 0 8px; font-size: .9rem; color: var(--muted); }
+.qra-chip { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); vertical-align: 1px; }
+.qra-earlier { margin-top: 14px; }
+.qra-earlier summary { cursor: pointer; font-size: .88rem; color: var(--muted); padding: 4px 0; }
+.qra-turn { border-left: 2px solid var(--line); padding: 2px 0 2px 12px; margin: 10px 0; }
+.qra-turn-q { margin: 0 0 4px; font-weight: 600; font-size: .92rem; }
+.qra-turn-a { margin: 0; font-size: .95rem; line-height: 1.5; white-space: pre-wrap; }
 .qra-label { margin: 12px 0 0; font-size: .74rem; color: var(--muted); }
 
 .qra-item summary { display: flex; flex-direction: column; gap: 2px; color: var(--ink); font-weight: 400; list-style: none; }

@@ -19,6 +19,7 @@
     "- Mention a framework or standard (for example NIST AI RMF, ISO/IEC 42001, the EU AI Act) only when it genuinely helps answer the question.",
     "- Be accurate and measured. If the honest answer depends on facts you don't have, say what it depends on. If it needs a legal or compliance determination, say so briefly.",
     "- Never invent company-specific facts, policies, vendor details or statistics.",
+    "- Follow-ups: earlier exchanges from the same conversation may come before the new question. Treat a follow-up as continuing that thread: resolve words like \"that\", \"it\" or \"they\" from it, build on what you already said, and don't repeat it. If the new question is clearly unrelated, just answer it on its own.",
     "",
     "Perspective you hold (use only when relevant):",
     "- AI-enabled applications are assessed on four layers: the application and its AI capability; the model provider and dependencies; data grounding and retrieval; integrations, MCP servers and tool access.",
@@ -48,11 +49,25 @@
     };
   })();
 
+  /* ---------- conversation thread ----------
+     The current conversation's exchanges. Each Ask sends the most recent ones as context, so a
+     follow-up ("what about for a vendor app?") is answered in light of what was already said.
+     Kept in sessionStorage so a reload mid-conversation doesn't lose it; "New topic" starts over. */
+  const THREAD_KEY = "airisk.qra.thread.v1";
+  const CONTEXT_TURNS = 6;     // earlier exchanges sent with a follow-up (keeps answers fast)
+  const newThread = () => ({ id: "t" + Date.now(), turns: [] });
+  let thread = (function () {
+    try { const t = JSON.parse(sessionStorage.getItem(THREAD_KEY)); if (t && t.id && Array.isArray(t.turns)) return t; } catch (e) {}
+    return newThread();
+  })();
+  function saveThread() { try { sessionStorage.setItem(THREAD_KEY, JSON.stringify(thread)); } catch (e) {} }
+
   /* ---------- state ---------- */
   let view = "ask";            // ask | history | settings
   let recog = null, listening = false, finalText = "", interim = "";
   let controller = null;
-  let lastAnswer = "", lastQuestion = "", busy = false, errorMsg = "";
+  let lastQuestion = "", busy = false, errorMsg = "";
+  let pending = null;          // { q, a } while an answer is streaming
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   function setStatus(t) { const el = $("#qra-status"); if (el) el.textContent = t; }
@@ -65,36 +80,60 @@
     renderAsk();
   }
 
+  function readyStatus() {
+    const n = thread.turns.length;
+    return n ? "Ready for a follow-up · keeps the last " + Math.min(n, CONTEXT_TURNS) + (n === 1 ? " answer" : " answers") + " as context" : "Ready";
+  }
+
   function renderAsk() {
     if (!AI.isConfigured()) { renderSettings(true); return; }
+    const turns = thread.turns;
+    const shown = pending || turns[turns.length - 1] || null;          // the exchange in the answer card
+    const earlier = (pending ? turns : turns.slice(0, -1)).slice().reverse();
+    const followUp = turns.length > 0;
     $("#qra-main").innerHTML = `
       <div class="qra-q">
-        <textarea id="qra-text" rows="3" placeholder="${SR ? "Tap Record and ask the question" : "Type the question"}">${esc(lastQuestion)}</textarea>
+        <textarea id="qra-text" rows="3" placeholder="${followUp ? (SR ? "Tap Record and ask a follow-up" : "Type a follow-up") : (SR ? "Tap Record and ask the question" : "Type the question")}">${esc(lastQuestion)}</textarea>
       </div>
       <div class="qra-controls">
-        ${SR ? `<button id="qra-rec" class="qra-rec ${listening ? "on" : ""}" aria-label="${listening ? "Stop recording" : "Record"}"><span></span>${listening ? "Stop" : "Record"}</button>` : ""}
+        ${SR ? `<button id="qra-rec" class="qra-rec ${listening ? "on" : ""}" aria-label="${listening ? "Stop recording" : followUp ? "Record a follow-up" : "Record"}"><span></span>${listening ? "Stop" : followUp ? "Follow-up" : "Record"}</button>` : ""}
         <button id="qra-ask" class="btn primary">Ask</button>
-        <button id="qra-clear" class="btn">Clear</button>
+        <button id="qra-clear" class="btn" title="${followUp ? "Clear the conversation and start a new topic" : "Clear"}">${followUp || pending ? "New topic" : "Clear"}</button>
       </div>
-      <p id="qra-status" class="qra-status">${busy ? "Thinking…" : listening ? "Listening…" : "Ready"}</p>
+      <p id="qra-status" class="qra-status">${busy ? (followUp ? "Thinking (with context)…" : "Thinking…") : listening ? "Listening…" : readyStatus()}</p>
       <p class="qra-note">Don't include confidential company, customer or vendor details.</p>
       ${errorMsg ? `<div class="qra-error">${esc(errorMsg)}</div>` : ""}
-      <div id="qra-answer" class="qra-answer ${lastAnswer || busy ? "" : "empty"}">
-        <div id="qra-answer-text">${esc(lastAnswer)}</div>
-        ${lastAnswer || busy ? `<p class="qra-label">Educational assistance — not formal audit, legal or compliance advice.</p>` : ""}
-      </div>`;
+      <div id="qra-answer" class="qra-answer ${shown ? "" : "empty"}">
+        ${shown ? `<p class="qra-asked">${turns.length && (pending ? turns.length : turns.length - 1) ? `<span class="qra-chip">Follow-up</span>` : ""}${esc(shown.q)}</p>` : ""}
+        <div id="qra-answer-text">${esc(shown ? shown.a : "")}</div>
+        ${shown ? `<p class="qra-label">Educational assistance — not formal audit, legal or compliance advice.</p>` : ""}
+      </div>
+      ${earlier.length ? `
+      <details class="qra-earlier">
+        <summary>Earlier in this conversation (${earlier.length})</summary>
+        ${earlier.map(t => `<div class="qra-turn"><p class="qra-turn-q">${esc(t.q)}</p><p class="qra-turn-a">${esc(t.a)}</p></div>`).join("")}
+      </details>` : ""}`;
     if (!SR) setStatus("Voice isn't available in this browser — type the question instead.");
     $("#qra-ask").addEventListener("click", () => ask($("#qra-text").value));
-    $("#qra-clear").addEventListener("click", () => { stopListening(true); if (controller) controller.abort(); lastQuestion = ""; lastAnswer = ""; errorMsg = ""; busy = false; renderAsk(); });
+    $("#qra-clear").addEventListener("click", newTopic);
     $("#qra-text").addEventListener("input", e => { lastQuestion = e.target.value; });
     $("#qra-text").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(e.target.value); });
     if (SR) $("#qra-rec").addEventListener("click", () => listening ? stopListening(false) : startListening());
   }
 
+  function newTopic() {
+    stopListening(true); if (controller) controller.abort();
+    lastQuestion = ""; pending = null; errorMsg = ""; busy = false;
+    thread = newThread(); saveThread();
+    renderAsk();
+  }
+
   /* ---------- voice ---------- */
   function startListening() {
     if (controller) controller.abort();
-    finalText = ""; interim = ""; lastAnswer = ""; errorMsg = "";
+    // A new recording is the next question in the conversation: the thread (and the answer on screen) stay.
+    if (pending) { pending = null; busy = false; }
+    finalText = ""; interim = ""; lastQuestion = ""; errorMsg = "";
     recog = new SR();
     recog.lang = "en-US";
     recog.continuous = true;
@@ -130,38 +169,58 @@
   /* ---------- ask ---------- */
   async function ask(q) {
     q = (q || "").trim();
-    if (!q) { setStatus("Record or type a question first."); return; }
+    if (!q) { setStatus(thread.turns.length ? "Record or type a follow-up first." : "Record or type a question first."); return; }
     if (controller) controller.abort();
     controller = new AbortController();
-    lastQuestion = q; lastAnswer = ""; errorMsg = ""; busy = true;
+    const context = thread.turns.slice(-CONTEXT_TURNS).flatMap(t => [{ role: "user", content: t.q }, { role: "assistant", content: t.a }]);
+    const threadId = thread.id;
+    pending = { q, a: "" }; lastQuestion = ""; errorMsg = ""; busy = true;
     renderAsk();
     const started = Date.now();
     try {
       const text = await AI.stream({
         system: SYSTEM,
-        messages: [{ role: "user", content: q }],
+        messages: context.concat([{ role: "user", content: q }]),
         maxTokens: 2048, // headroom: newer models may think before answering, and thinking counts toward this limit
         signal: controller.signal,
-        onText: t => { lastAnswer = t; const el = $("#qra-answer-text"); if (el) el.textContent = t; }
+        onText: t => { if (pending) pending.a = t; const el = $("#qra-answer-text"); if (el) el.textContent = t; }
       });
-      lastAnswer = text.trim();
-      busy = false;
+      if (thread.id !== threadId) return;        // "New topic" was pressed while this was streaming
+      let answer = text.trim();
+      busy = false; pending = null;
       if (AI.lastStopReason === "max_tokens") {
-        lastAnswer += " \u2026";
+        answer += " \u2026";
         errorMsg = "The answer was cut short by the length limit. Ask again, or switch to the other model in settings.";
       }
-      if (lastAnswer) {
+      if (answer) {
+        thread.turns.push({ q, a: answer }); saveThread();
         const at = new Date().toISOString();
-        Records.set("qra:" + Date.now(), { q, a: lastAnswer, at, model: AI.settings().model });
-      }
+        Records.set("qra:" + Date.now(), { q, a: answer, at, model: AI.settings().model, thread: thread.id, turn: thread.turns.length });
+      } else lastQuestion = q;
       renderAsk();
-      setStatus("Saved to history · " + ((Date.now() - started) / 1000).toFixed(1) + "s");
+      if (answer) setStatus("Saved to history · " + ((Date.now() - started) / 1000).toFixed(1) + "s · ask a follow-up or tap New topic");
     } catch (e) {
-      busy = false;
       if (e.name === "AbortError") return;
+      busy = false; pending = null;
+      lastQuestion = q;                           // put the question back so it can be retried
       errorMsg = e.message;
       renderAsk();
     }
+  }
+
+  /* Reload a saved exchange (and the ones before it in the same conversation) so a follow-up can be asked. */
+  function continueFrom(r) {
+    const all = Records.list();
+    let turns;
+    if (r.thread) turns = all.filter(x => x.thread === r.thread && (x.turn || 0) <= (r.turn || 0)).sort((x, y) => (x.turn || 0) - (y.turn || 0));
+    else turns = [r];
+    const isLast = r.thread && !all.some(x => x.thread === r.thread && (x.turn || 0) > (r.turn || 0));
+    stopListening(true); if (controller) controller.abort();
+    thread = { id: isLast ? r.thread : "t" + Date.now(), turns: turns.map(x => ({ q: x.q, a: x.a })) };
+    if (!r.thread) Records.set(r.id, Object.assign({}, Records.get(r.id), { thread: thread.id, turn: 1 }));
+    saveThread();
+    lastQuestion = ""; pending = null; busy = false; errorMsg = "";
+    view = "ask"; render();
   }
 
   /* ---------- history ---------- */
@@ -186,11 +245,12 @@
           <div class="row gap"><button class="btn primary small" data-act="save">Save</button><button class="btn small" data-act="cancel">Cancel</button></div>
         </div>` : `
         <details class="card qra-item" data-id="${esc(r.id)}">
-          <summary><span class="qra-item-q">${esc(r.q)}</span><span class="muted small">${new Date(r.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${r.tag && r.tag.unit ? " · " + unitCode(r.tag.unit) : ""}</span></summary>
+          <summary><span class="qra-item-q">${esc(r.q)}</span><span class="muted small">${r.turn > 1 ? "Follow-up · " : ""}${new Date(r.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${r.tag && r.tag.unit ? " · " + unitCode(r.tag.unit) : ""}</span></summary>
           <p>${esc(r.a)}</p>
           ${P ? `<div class="row gap qra-tags"><select data-tag="unit">${unitOpts(r.tag && r.tag.unit)}</select><select data-tag="cid">${compOpts(r.tag && r.tag.cid)}</select></div>` : ""}
           <div class="row gap">
             ${window.Store ? `<button class="btn small" data-act="review" ${r.reviewed ? "disabled" : ""}>${r.reviewed ? "On the review ladder" : "Add to review"}</button>` : ""}
+            <button class="btn small" data-act="continue" title="Open this conversation in Ask so you can follow up">Continue</button>
             <button class="btn small" data-act="edit">Edit</button>
             <button class="btn small" data-act="del">Delete</button>
           </div>
@@ -200,6 +260,7 @@
       e.preventDefault();
       const id = b.closest("[data-id]").dataset.id; const r = Records.get(id) || {};
       const act = b.dataset.act;
+      if (act === "continue") { continueFrom(Object.assign({ id }, r)); return; }
       if (act === "edit") { editing = id; renderHistory(); }
       else if (act === "cancel") { editing = null; renderHistory(); }
       else if (act === "save") {
