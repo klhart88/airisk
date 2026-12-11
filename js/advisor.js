@@ -19,6 +19,7 @@
     "- Mention a framework or standard (for example NIST AI RMF, ISO/IEC 42001, the EU AI Act) only when it genuinely helps answer the question.",
     "- Be accurate and measured. If the honest answer depends on facts you don't have, say what it depends on. If it needs a legal or compliance determination, say so briefly.",
     "- Never invent company-specific facts, policies, vendor details or statistics.",
+    "- Mark the key answer: wrap the sentence or two that directly answer the question (normally the opening) in [[ and ]], exactly once. Example: \"[[No. An LLM is one type of AI model, built for language.]] Many others aren't...\". Change nothing else about the answer.",
     "- Follow-ups: earlier exchanges from the same conversation may come before the new question. Treat a follow-up as continuing that thread: resolve words like \"that\", \"it\" or \"they\" from it, build on what you already said, and don't repeat it. If the new question is clearly unrelated, just answer it on its own.",
     "",
     "Perspective you hold (use only when relevant):",
@@ -70,6 +71,25 @@
   let pending = null;          // { q, a } while an answer is streaming
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+  /* ---------- key-answer highlight ----------
+     The model wraps the direct answer in [[ ]]. It's shown highlighted and the rest as supporting text.
+     Saved records keep clean text in `a` plus the key line in `key`, so History and review cards stay clean. */
+  function splitKey(t) {
+    t = String(t || "");
+    const i = t.indexOf("[[");
+    if (i < 0) return { pre: t.replace(/\[$/, ""), key: "", post: "" };
+    const j = t.indexOf("]]", i + 2);
+    if (j < 0) return { pre: t.slice(0, i), key: t.slice(i + 2).replace(/\]$/, ""), post: "" };   // still streaming
+    return { pre: t.slice(0, i), key: t.slice(i + 2, j), post: t.slice(j + 2).replace(/\[\[|\]\]/g, "") };
+  }
+  const plain = t => { const s = splitKey(t); return (s.pre + s.key + s.post).replace(/\s+/g, " ").trim(); };
+  function answerHTML(t) {
+    const s = splitKey(t);
+    if (!s.key) return esc(s.pre);
+    return (s.pre.trim() ? `<span class="qra-sup">${esc(s.pre)}</span>` : "") + `<mark class="qra-key">${esc(s.key.trim())}</mark>` + (s.post ? `<span class="qra-sup">${esc(/^\s/.test(s.post) ? s.post : " " + s.post)}</span>` : "");
+  }
+  const marked = r => r.key && r.a.indexOf(r.key) >= 0 ? r.a.replace(r.key, "[[" + r.key + "]]") : r.a;
+
   function setStatus(t) { const el = $("#qra-status"); if (el) el.textContent = t; }
 
   /* ---------- views ---------- */
@@ -105,13 +125,13 @@
       ${errorMsg ? `<div class="qra-error">${esc(errorMsg)}</div>` : ""}
       <div id="qra-answer" class="qra-answer ${shown ? "" : "empty"}">
         ${shown ? `<p class="qra-asked">${turns.length && (pending ? turns.length : turns.length - 1) ? `<span class="qra-chip">Follow-up</span>` : ""}${esc(shown.q)}</p>` : ""}
-        <div id="qra-answer-text">${esc(shown ? shown.a : "")}</div>
+        <div id="qra-answer-text">${shown ? answerHTML(shown.a) : ""}</div>
         ${shown ? `<p class="qra-label">Educational assistance — not formal audit, legal or compliance advice.</p>` : ""}
       </div>
       ${earlier.length ? `
       <details class="qra-earlier">
         <summary>Earlier in this conversation (${earlier.length})</summary>
-        ${earlier.map(t => `<div class="qra-turn"><p class="qra-turn-q">${esc(t.q)}</p><p class="qra-turn-a">${esc(t.a)}</p></div>`).join("")}
+        ${earlier.map(t => `<div class="qra-turn"><p class="qra-turn-q">${esc(t.q)}</p><p class="qra-turn-a">${answerHTML(t.a)}</p></div>`).join("")}
       </details>` : ""}`;
     if (!SR) setStatus("Voice isn't available in this browser — type the question instead.");
     $("#qra-ask").addEventListener("click", () => ask($("#qra-text").value));
@@ -183,7 +203,7 @@
         messages: context.concat([{ role: "user", content: q }]),
         maxTokens: 2048, // headroom: newer models may think before answering, and thinking counts toward this limit
         signal: controller.signal,
-        onText: t => { if (pending) pending.a = t; const el = $("#qra-answer-text"); if (el) el.textContent = t; }
+        onText: t => { if (pending) pending.a = t; const el = $("#qra-answer-text"); if (el) el.innerHTML = answerHTML(t); }
       });
       if (thread.id !== threadId) return;        // "New topic" was pressed while this was streaming
       let answer = text.trim();
@@ -195,7 +215,8 @@
       if (answer) {
         thread.turns.push({ q, a: answer }); saveThread();
         const at = new Date().toISOString();
-        Records.set("qra:" + Date.now(), { q, a: answer, at, model: AI.settings().model, thread: thread.id, turn: thread.turns.length });
+        const key = splitKey(answer).key.trim();
+        Records.set("qra:" + Date.now(), { q, a: plain(answer), key: key || undefined, at, model: AI.settings().model, thread: thread.id, turn: thread.turns.length });
       } else lastQuestion = q;
       renderAsk();
       if (answer) setStatus("Saved to history · " + ((Date.now() - started) / 1000).toFixed(1) + "s · ask a follow-up or tap New topic");
@@ -216,7 +237,7 @@
     else turns = [r];
     const isLast = r.thread && !all.some(x => x.thread === r.thread && (x.turn || 0) > (r.turn || 0));
     stopListening(true); if (controller) controller.abort();
-    thread = { id: isLast ? r.thread : "t" + Date.now(), turns: turns.map(x => ({ q: x.q, a: x.a })) };
+    thread = { id: isLast ? r.thread : "t" + Date.now(), turns: turns.map(x => ({ q: x.q, a: marked(x) })) };
     if (!r.thread) Records.set(r.id, Object.assign({}, Records.get(r.id), { thread: thread.id, turn: 1 }));
     saveThread();
     lastQuestion = ""; pending = null; busy = false; errorMsg = "";
@@ -246,7 +267,7 @@
         </div>` : `
         <details class="card qra-item" data-id="${esc(r.id)}">
           <summary><span class="qra-item-q">${esc(r.q)}</span><span class="muted small">${r.turn > 1 ? "Follow-up · " : ""}${new Date(r.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${r.tag && r.tag.unit ? " · " + unitCode(r.tag.unit) : ""}</span></summary>
-          <p>${esc(r.a)}</p>
+          <p>${answerHTML(marked(r))}</p>
           ${P ? `<div class="row gap qra-tags"><select data-tag="unit">${unitOpts(r.tag && r.tag.unit)}</select><select data-tag="cid">${compOpts(r.tag && r.tag.cid)}</select></div>` : ""}
           <div class="row gap">
             ${window.Store ? `<button class="btn small" data-act="review" ${r.reviewed ? "disabled" : ""}>${r.reviewed ? "On the review ladder" : "Add to review"}</button>` : ""}
