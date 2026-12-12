@@ -151,3 +151,5 @@ body.sim main { max-width: 760px; padding-bottom: calc(40px + var(--safe-b)); }
   .sim-row-side { grid-column: 2; justify-content: flex-start; }
   .sim-row-main .muted { white-space: normal; }
 }
+
+.sim-concerns{list-style:none;padding:0;margin:.4rem 0 0}.sim-concerns li{margin:.35rem 0;line-height:1.4}.sim-concerns .tag{margin-right:.35rem}

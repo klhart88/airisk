@@ -22,7 +22,7 @@ const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
     const pick = async text => { await p.locator(".sim-choice", { hasText: text }).first().click(); await p.waitForTimeout(30); await nextUntilChoose(); };
     const startRun = async (flags) => {
       await p.goto(url + "#/"); await p.evaluate(() => localStorage.clear()); await p.goto(url + "#/"); await p.reload(); await p.waitForTimeout(150);
-      await click("[data-new=s10]"); await p.waitForTimeout(100);
+      await p.evaluate(() => document.querySelectorAll(".sim-group").forEach(d => d.open = true)); await click("[data-new=s10]"); await p.waitForTimeout(100);
       await click("#sim-go");
       for (const f of flags) await p.locator(".sim-check", { hasText: f }).click();
       await click("#sim-brief-go"); await nextUntilChoose();
@@ -59,6 +59,7 @@ const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
     await writeUp(true);
     const t1 = await total(); check(t1 >= 85, `strong path scores 85+ (got ${t1})`);
     await shot("debrief-caught");
+    check(await p.$$eval(".sim-concerns li", l => l.length > 0 && l.every(x => x.textContent.trim().length > 6)), "debrief spells out the company concerns practised");
     await p.click("#sim-ladder"); await p.waitForTimeout(80);
     check(await p.$eval("#sim-ladder", e => e.disabled && /review ladder/.test(e.textContent)), "takeaway added to the review ladder");
     check(await p.evaluate(() => !!(window.Store && window.Store.get("v5:rv:sim-s10"))), "ladder record saved under v5:rv:sim-s10");
@@ -145,7 +146,7 @@ const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
     const ids = await (async () => { await p.goto(url + "#/"); await p.waitForTimeout(150); return p.evaluate(() => window.SimEngine.SCENARIOS.map(s => s.id)); })();
     const play = async (id, mode) => {
       await p.goto(url + "#/"); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(120);
-      await p.click(`[data-new=${id}]`); await p.waitForTimeout(60); await p.click("#sim-go");
+      await p.evaluate(() => document.querySelectorAll(".sim-group").forEach(d => d.open = true)); await p.click(`[data-new=${id}]`); await p.waitForTimeout(60); await p.click("#sim-go");
       const sc = await p.evaluate(i => window.SimEngine.SCENARIOS.find(s => s.id === i), id);
       for (let step = 0; step < 80; step++) {
         const st = await p.evaluate(() => { const r = window.SimEngine.state(); return { node: r.node, sub: r.sub }; });
