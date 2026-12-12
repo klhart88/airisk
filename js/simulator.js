@@ -303,7 +303,7 @@
       if (f.level !== "all" && s.level !== f.level) return false;
       if (f.situation !== "all" && (s.situation || "new") !== f.situation) return false;
       if (f.area !== "all" && s.area !== f.area) return false;
-      if (q && !(`${s.num} ${s.title} ${s.subtitle} ${(s.tags.concerns || []).join(" ")}`.toLowerCase().includes(q))) return false;
+      if (q && !(`${s.num} ${s.title} ${s.subtitle} ${(s.tags.concerns || []).map(c => c + " " + ((P && P.concerns[c]) || "")).join(" ")}`.toLowerCase().includes(q))) return false;
       return true;
     };
     const shown = SCENARIOS.filter(keep);
@@ -316,7 +316,7 @@
       const items = shown.filter(s => s.area === a.id);
       if (!items.length) return "";
       const d = items.filter(s => info[s.id].best).length;
-      return `<details class="card sim-group" ${filtered || f.open === a.id || !f.closed || !f.closed.includes(a.id) ? "open" : ""} data-area="${a.id}"><summary><span><b>${esc(a.name)}</b><span class="muted small"> · ${d} of ${items.length} completed</span></span></summary><ol class="sim-rows">${items.map(s => row(s, info[s.id])).join("")}</ol></details>`;
+      return `<details class="card sim-group" ${filtered ? "open" : ""} data-area="${a.id}"><summary><span><b>${esc(a.name)}</b><span class="muted small"> · ${d} of ${items.length} completed</span></span></summary><ol class="sim-rows">${items.map(s => row(s, info[s.id])).join("")}</ol></details>`;
     }).join("");
     main().innerHTML = `
       <section class="card hero sim-hero"><span class="eyebrow">Practice</span><h1>Interview Simulator</h1>
@@ -329,7 +329,7 @@
         : done === total && total ? `<section class="card sim-next"><span class="eyebrow">All scenarios completed</span><p>Replay any with a score under 70, or try a different path from a decision point in any debrief.</p></section>` : ""}
       <section class="card sim-filters" aria-label="Find a scenario">
         <div class="sim-viewtabs" role="tablist"><button role="tab" data-view="area" aria-selected="${f.view !== "path"}">By area</button><button role="tab" data-view="path" aria-selected="${f.view === "path"}">Learning path</button></div>
-        <input type="search" id="sim-q" placeholder="Search titles, tools or concerns (C7)" value="${esc(f.q)}" aria-label="Search scenarios">
+        <input type="search" id="sim-q" placeholder="Search titles, tools or concerns (e.g. C7 or vendor)" value="${esc(f.q)}" aria-label="Search scenarios">
         <div class="sim-fgrid">
           ${sel("status", "Status", [["all", "Any status"], ["new", "Not started"], ["progress", "In progress"], ["done", "Completed"], ["replay", "Replay recommended"]])}
           ${sel("level", "Level", [["all", "Any level"], ["Foundation", "Foundation"], ["Intermediate", "Intermediate"], ["Advanced", "Advanced"]])}
@@ -344,7 +344,6 @@
     $$("[data-new]").forEach(a => a.addEventListener("click", () => { Records.remove(curKey(a.dataset.new)); }));
     $$("[data-f]").forEach(el => el.addEventListener("change", () => { const g = getFilters(); g[el.dataset.f] = el.value; setFilters(g); renderLibrary(); }));
     $$("[data-view]").forEach(b => b.addEventListener("click", () => { const g = getFilters(); g.view = b.dataset.view; setFilters(g); renderLibrary(); }));
-    $$(".sim-group").forEach(d => d.addEventListener("toggle", () => { if (filtered) return; const g = getFilters(); g.closed = (g.closed || []).filter(x => x !== d.dataset.area); if (!d.open) g.closed.push(d.dataset.area); setFilters(g); }));
     const qi = $("#sim-q"); let tmr;
     qi.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(() => { const g = getFilters(); g.q = qi.value; setFilters(g); const pos = qi.selectionStart; renderLibrary(); const n = $("#sim-q"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }, 200); });
     const clear = $("#sim-clear"); if (clear) clear.addEventListener("click", () => { const g = getFilters(); Object.assign(g, { q: "", status: "all", level: "all", situation: "all", area: "all" }); setFilters(g); renderLibrary(); });
@@ -532,6 +531,7 @@
       <section class="card"><h2>The “So what?” chain</h2><ol class="sim-chain ${d.soWhatTone === "good" ? "good" : ""}">${d.soWhat.map(s => `<li>${esc(s)}</li>`).join("")}</ol></section>
       <section class="card"><h2>The ideal path</h2><ol>${d.ideal.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
         <h4>Your path</h4><ol class="small">${run.log.map(l => `<li><span class="sim-kind k-${l.kind === "strong" ? "right" : l.kind === "adequate" ? "over" : "missed"}">${esc(l.kind)}</span> ${esc(l.text)}</li>`).join("")}</ol></section>
+      ${(sc.tags.concerns || []).length && P && P.concerns ? `<section class="card"><h2>Company concerns practised</h2><p class="small muted">The concern patterns (C1–C9) from the AIRisk program that this scenario exercised.</p><ul class="sim-concerns">${sc.tags.concerns.map(c => `<li><span class="tag">${c}</span> ${esc(P.concerns[c] || "")}</li>`).join("")}</ul></section>` : ""}
       <section class="card hero"><span class="eyebrow">Takeaway</span><p class="sc-take">${esc(d.takeaway)}</p>
         ${window.Store ? `<button class="btn small" id="sim-ladder" ${window.Store.get("v5:rv:sim-" + sc.id) ? "disabled" : ""}>${window.Store.get("v5:rv:sim-" + sc.id) ? "On your review ladder" : "Add to my review ladder"}</button>` : ""}</section>
       <section class="card"><h2>Try a different path</h2><p class="small muted">Replay from a decision point. Replays don’t count toward your profile.</p>
