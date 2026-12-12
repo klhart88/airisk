@@ -9,7 +9,9 @@ const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
   let fail = 0;
   const check = (ok, msg) => { if (!ok) { fail++; console.log("  FAIL " + msg); } else console.log("  ok   " + msg); };
 
-  for (const [vw, tag] of [[1280, "desktop"], [390, "phone"]]) {
+  // SIM_ONLY=s01,s02 limits the every-scenario section; SIM_SKIP_BASIC=1 skips the detailed s10 checks.
+  const ONLY = process.env.SIM_ONLY ? process.env.SIM_ONLY.split(",") : null;
+  for (const [vw, tag] of (process.env.SIM_SKIP_BASIC ? [] : [[1280, "desktop"], [390, "phone"]])) {
     console.log(`-- ${tag}`);
     const ctx = await b.newContext({ viewport: { width: vw, height: 900 } }); const p = await ctx.newPage(); const errs = [];
     p.on("pageerror", e => errs.push(e.message)); await ctx.route(/supabase\.co/, r => r.abort());
@@ -184,7 +186,7 @@ const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
       if (mode === "best") await p.screenshot({ path: `${shots}/all-${id}-debrief.png`, fullPage: true });
       return { kind, title, total };
     };
-    for (const id of ids) {
+    for (const id of ids.filter(i => !ONLY || ONLY.includes(i))) {
       const best = await play(id, "best"), worst = await play(id, "worst"), rej = await play(id, "reject");
       check(best.kind === "right" && best.total >= 85, `${id}: best path \u2192 ${best.title} (${best.total}/100)`);
       check(worst.kind !== "right" && worst.total < 70, `${id}: weak path \u2192 ${worst.title} (${worst.total}/100)`);

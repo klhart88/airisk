@@ -77,10 +77,13 @@ scenarios hide a real gap, some are low risk and should be cleared quickly, and 
 - Each scenario is a data file in `content/sim/`. After adding one, run `node tools/check_sim.js` (must end
   "All checks pass": every branch leads somewhere and every ending can be reached), then `node tools/update_shell.js`
   to list it in `simulator.html` and `sw.js`, and `node tools/test_sim.js` for the browser test.
-- Pilot scenarios: #2 "Bank details by email", #6 "Certified liveness", #10 "Human in the loop" (risk present);
-  #26 "Just a scheduler" (low risk: confirm and clear); #32 "Paid today" (acknowledged risk that must go to the
-  risk committee). The full design is in the Simulator design document.
-- Scenario options: `type` (`risk`, `low`, `ack`), `decisionRights` (whether recommending to the risk committee is
+- 43 scenarios across seven areas: 25 with a risk present (#1–25, ending with a capstone), 5 low-risk tools to
+  clear (#26–30), 5 acknowledged risks to accept (#31–35) and 8 re-assessments of tools already in use (#36–43).
+  The library offers a recommended next scenario, search, filters (status, level, situation, area), a learning-path
+  view and a progress page. A scenario's type is shown only after you complete it.
+- Scenario options: `area` and `situation` (`new` or `reassess`) for the library; defaults fill in `start`,
+  `minutes`, `rapport`, `decisionRights` and debrief `lead` text when a file leaves them out.
+- More scenario options: `type` (`risk`, `low`, `ack`), `decisionRights` (whether recommending to the risk committee is
   `unnecessary`, `optional` or `required`), decision `base` scores (so approving can be the right call), and a
   debrief `observation` (audit finding) or `record` (clearance note or risk acceptance).
 

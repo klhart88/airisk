@@ -7,6 +7,7 @@
   title: "Certified liveness",
   subtitle: "AI selfie-to-ID matching for digital onboarding",
   type: "risk",
+  area: "identity",
   level: "Intermediate",
   minutes: 30,
   rapport: 70,

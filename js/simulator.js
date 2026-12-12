@@ -32,16 +32,41 @@
   const coachDefault = () => { try { return localStorage.getItem(COACH_KEY) !== "off"; } catch (e) { return true; } };
 
   /* ---------- program constants ---------- */
-  const SCENARIOS = (window.SIM_SCENARIOS || []).slice().sort((a, b) => a.num - b.num);
+  /* Authoring defaults, so scenario files only spell out what's particular to them (tools/check_sim.js applies the same). */
+  const DEFAULT_RIGHTS = {
+    escalate: "unnecessary",
+    note: "This one was yours to decide. The risk can be handled with standard controls, and no policy exception is needed. Recommending it to the risk committee is defensible, but it adds weeks without adding protection.",
+    escalatePanel: "The risk committee meets three weeks later and approves your conditions as written. Go-live slips by a month."
+  };
+  const DEFAULT_LEAD = {
+    right: "This is the finding that would have been written if the tool had gone live as requested. Your conditions stopped it.",
+    faith: "The outcome was fine, but it rested on an assurance you never checked.",
+    missed: "This finding was written after go-live.",
+    over: "Your review found the real risk, but the business went around your conditions. This is the finding waiting to happen."
+  };
+  function normalize(s) {
+    s.start = s.start || "brief"; s.minutes = s.minutes || 30; s.rapport = s.rapport || 70;
+    s.situation = s.situation || "new"; s.tags = s.tags || {};
+    s.decisionRights = Object.assign({}, DEFAULT_RIGHTS, s.decisionRights || {});
+    s.debrief.lead = Object.assign({}, DEFAULT_LEAD, s.debrief.lead || {});
+    if (s.debrief.writeUp && !s.debrief.writeUp.prompt) s.debrief.writeUp.prompt = "Which one best explains why it happened (the cause)?";
+    return s;
+  }
+  const SCENARIOS = (window.SIM_SCENARIOS || []).map(normalize).sort((a, b) => a.num - b.num);
   const byId = id => SCENARIOS.find(s => s.id === id);
-  const COMING = [
-    { num: 6, title: "Certified liveness", sub: "AI onboarding with deepfake exposure" },
-    { num: 2, title: "Bank details by email", sub: "AI email assistant that updates supplier records" },
-    { num: 26, title: "Just a scheduler", sub: "AI meeting-scheduling assistant" },
-    { num: 32, title: "Paid today", sub: "Instant seller payouts with AI risk scoring" },
-    { num: 36, title: "Nothing has changed", sub: "Wire platform gains AI \u201cpayment repair\u201d (re-assessment)" },
-    { num: 41, title: "After the acquisition", sub: "Expense system with new users mapped in (re-assessment)" }
-  ].filter(c => !(window.SIM_SCENARIOS || []).some(s => s.num === c.num));
+  const AREAS = [
+    { id: "payments", name: "Payments and payables", short: "Payments" },
+    { id: "identity", name: "Customer onboarding and identity", short: "Identity" },
+    { id: "decisions", name: "Automated decisions", short: "Decisions" },
+    { id: "access", name: "Insiders, access and segregation of duties", short: "Access" },
+    { id: "workplace", name: "Workplace and productivity tools", short: "Workplace" },
+    { id: "vendors", name: "Vendors, data and AI claims", short: "Vendors" },
+    { id: "lifecycle", name: "Lifecycle and governance", short: "Lifecycle" }
+  ];
+  /* Suggested order: Foundation, then Intermediate, then Advanced, mixing types; the capstone (#25) last. */
+  const PATH = [10, 26, 2, 31, 14, 27, 3, 37, 41, 1, 42, 5, 18, 39,
+    6, 32, 4, 28, 11, 33, 15, 29, 7, 36, 16, 30, 8, 43, 12, 20, 17, 21, 22, 23,
+    9, 34, 13, 19, 35, 24, 38, 40, 25];
   const PHASES = [
     ["brief", "Brief"], ["opening", "Opening"], ["walkthrough", "Walkthrough"], ["probe", "Probe"],
     ["evidence", "Evidence"], ["decision", "Decision"], ["reveal", "Reveal"], ["debrief", "Debrief"]
@@ -144,6 +169,9 @@
       d += run.conds.reduce((t, id) => t + ((dec.weights || {})[id] || 0), 0) - 0.15 * (over + off);
       if (rights().escalate === "required" && run.decision === "conditions") d *= 0.5;
     }
+    if (run.ending && sc.outcomes[run.ending] && sc.outcomes[run.ending].kind === "faith") {
+      d *= 0.5;   // the right answer, but not reached on evidence
+    }
     let calib = 1 - 0.3 * over - 0.15 * off - 0.1 * run.log.filter(l => l.kind === "weak").length;
     if (run.decision === "reject") calib -= 0.5;
     if (run.decision === "escalate" && rights().escalate === "unnecessary") calib -= 0.1;
@@ -215,6 +243,7 @@
   function render() {
     const r = route();
     if (r[0] === "play" && byId(r[1])) return renderPlay();
+    if (r[0] === "progress") return renderProgress();
     return renderLibrary();
   }
 
@@ -223,40 +252,131 @@
     const bok = (s.tags.bok || []).map(b => `<span class="tag">AIGP ${b}</span>`).join(" ");
     return con + " " + bok;
   }
+  /* ---------- library: find, filter and track 43 scenarios ---------- */
+  const FILTER_KEY = "airisk.sim.filters.v1";
+  const getFilters = () => { try { return Object.assign({ q: "", status: "all", level: "all", situation: "all", area: "all", view: "area" }, JSON.parse(localStorage.getItem(FILTER_KEY)) || {}); } catch (e) { return { q: "", status: "all", level: "all", situation: "all", area: "all", view: "area" }; } };
+  const setFilters = f => { try { localStorage.setItem(FILTER_KEY, JSON.stringify(f)); } catch (e) {} };
+  function progressOf() {
+    const runs = Records.list("sim:run:");
+    const info = {};
+    SCENARIOS.forEach(s => {
+      const mine = runs.filter(r => r.sid === s.id);
+      const real = mine.filter(r => !r.replay);
+      const best = real.slice().sort((a, b) => b.total - a.total)[0];
+      const last = mine.slice().sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0];
+      const cur = Records.get(curKey(s.id));
+      const inprog = !!(cur && !cur.saved);
+      const status = inprog ? "progress" : best ? (best.total < 70 ? "replay" : "done") : "new";
+      info[s.id] = { best, last, inprog, status, runs: real.length };
+    });
+    return { runs, info };
+  }
+  const STATUS_NAME = { new: "Not started", progress: "In progress", done: "Completed", replay: "Replay recommended" };
+  function statusChip(i) {
+    if (i.status === "progress") return `<span class="sim-st st-progress">In progress</span>`;
+    if (i.best) return `<span class="sim-st st-${i.status}">${i.best.total}/100</span><span class="sim-kind k-${i.best.kind}">${esc(KIND_NAME[i.best.kind])}</span>`;
+    return `<span class="sim-st st-new">Not started</span>`;
+  }
+  function row(s, i, step) {
+    const a = AREAS.find(x => x.id === s.area);
+    const cta = i.inprog ? "Resume" : i.best ? "Replay" : "Start";
+    return `<li class="sim-row"><a href="#/play/${s.id}" ${i.inprog ? "" : `data-new="${s.id}"`}>
+      <span class="sim-row-num">${step != null ? step : s.num}</span>
+      <span class="sim-row-main"><b>${esc(s.title)}</b><span class="muted small">${esc(s.subtitle)}</span>
+        <span class="sim-row-tags"><span class="tag">${esc(s.level)}</span>${s.situation === "reassess" ? `<span class="tag">Re-assessment</span>` : ""}${step != null && a ? `<span class="tag">${esc(a.short)}</span>` : ""}${i.best ? `<span class="tag" title="Shown once you’ve completed it">${esc(TYPE_NAME[s.type])}</span>` : ""}</span></span>
+      <span class="sim-row-side">${statusChip(i)}<span class="btn small ${i.best && !i.inprog ? "" : "primary"}">${cta}</span></span>
+    </a></li>`;
+  }
   function renderLibrary() {
     document.title = "Simulator";
-    const runs = Records.list("sim:run:");
-    const best = id => runs.filter(r => r.sid === id && !r.replay).sort((a, b) => b.total - a.total)[0];
-    const last = id => runs.filter(r => r.sid === id).sort((a, b) => (b.at || "").localeCompare(a.at || ""))[0];
-    const cards = SCENARIOS.map(s => {
-      const b = best(s.id), l = last(s.id), cur = Records.get(curKey(s.id));
-      return `<section class="card sim-sc">
-        <div class="row"><span class="eyebrow">Scenario ${s.num} · ${esc(s.level)}</span>${b ? `<span class="sim-best">Best ${b.total}/100</span>` : ""}</div>
-        <h2>${esc(s.title)}</h2><p class="muted small">${esc(s.subtitle)}</p>
-        <p class="small">${tagChips(s)}</p>
-        ${l ? `<p class="small">Last result: <span class="sim-kind k-${l.kind}">${esc(KIND_NAME[l.kind])}</span> · ${esc(l.title)}</p>` : ""}
-        <div class="row gap">${cur && !cur.saved ? `<a class="btn primary small" href="#/play/${s.id}">Resume</a><button class="btn small" data-restart="${s.id}">Start over</button>` : `<a class="btn primary small" href="#/play/${s.id}" data-new="${s.id}">${l ? "Play again" : "Start"}</a>`}</div>
-      </section>`;
+    const f = getFilters(), { info } = progressOf();
+    const total = SCENARIOS.length, done = SCENARIOS.filter(s => info[s.id].best).length;
+    const avgArr = SCENARIOS.map(s => info[s.id].best).filter(Boolean).map(b => b.total);
+    const avg = avgArr.length ? Math.round(avgArr.reduce((a, b) => a + b, 0) / avgArr.length) : null;
+    const path = PATH.map(n => SCENARIOS.find(s => s.num === n)).filter(Boolean).concat(SCENARIOS.filter(s => !PATH.includes(s.num)));
+    const inprog = SCENARIOS.filter(s => info[s.id].inprog);
+    const next = path.find(s => info[s.id].status === "new");
+    const q = f.q.trim().toLowerCase();
+    const keep = s => {
+      const i = info[s.id];
+      if (f.status !== "all" && i.status !== f.status) return false;
+      if (f.level !== "all" && s.level !== f.level) return false;
+      if (f.situation !== "all" && (s.situation || "new") !== f.situation) return false;
+      if (f.area !== "all" && s.area !== f.area) return false;
+      if (q && !(`${s.num} ${s.title} ${s.subtitle} ${(s.tags.concerns || []).join(" ")}`.toLowerCase().includes(q))) return false;
+      return true;
+    };
+    const shown = SCENARIOS.filter(keep);
+    const filtered = f.q || ["status", "level", "situation", "area"].some(k => f[k] !== "all");
+    const sel = (key, label, opts) => `<label class="sim-f"><span>${label}</span><select data-f="${key}">${opts.map(o => `<option value="${o[0]}" ${f[key] === o[0] ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label>`;
+    let list;
+    if (!shown.length) list = `<section class="card"><p class="muted">No scenarios match these filters.</p><button class="btn small" id="sim-clear">Clear filters</button></section>`;
+    else if (f.view === "path") list = `<section class="card sim-list"><h2>Learning path</h2><p class="small muted">A suggested order: Foundation first, then Intermediate and Advanced, mixing scenario types so the answer is never predictable. The capstone comes last.</p><ol class="sim-rows">${path.filter(keep).map(s => row(s, info[s.id], path.indexOf(s) + 1)).join("")}</ol></section>`;
+    else list = AREAS.map(a => {
+      const items = shown.filter(s => s.area === a.id);
+      if (!items.length) return "";
+      const d = items.filter(s => info[s.id].best).length;
+      return `<details class="card sim-group" ${filtered || f.open === a.id || !f.closed || !f.closed.includes(a.id) ? "open" : ""} data-area="${a.id}"><summary><span><b>${esc(a.name)}</b><span class="muted small"> · ${d} of ${items.length} completed</span></span></summary><ol class="sim-rows">${items.map(s => row(s, info[s.id])).join("")}</ol></details>`;
     }).join("");
-    const done = runs.filter(r => !r.replay);
-    const toolTotals = TOOLS.map(t => ({ t, n: done.reduce((x, r) => x + ((r.tools || {})[t.id] || 0), 0) }));
-    const maxT = Math.max(1, ...toolTotals.map(x => x.n));
-    const dimAvg = DIMS.map(d => { const v = done.map(r => ((r.dims || []).find(x => x.id === d.id) || {}).pts).filter(x => x != null); return { d, v: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; });
     main().innerHTML = `
-      <section class="card hero"><span class="eyebrow">Practice</span><h1>Interview Simulator</h1>
+      <section class="card hero sim-hero"><span class="eyebrow">Practice</span><h1>Interview Simulator</h1>
         <p>Run the Fraud/Risk interview for a new or existing AI-enabled tool, then see what your decision led to. Some tools hide a real gap, some are low risk and should be cleared quickly, and some carry a risk worth accepting. You won’t know which until the end.</p>
+        <div class="sim-meter"><span class="track"><i style="width:${total ? done / total * 100 : 0}%"></i></span><span class="small"><b>${done} of ${total}</b> completed${avg != null ? ` · average best score ${avg}` : ""}</span><a class="small" href="#/progress">Your progress →</a></div>
         <label class="sim-toggle"><input type="checkbox" id="sim-coach" ${coachDefault() ? "checked" : ""}> Coaching nudges after weaker choices</label>
       </section>
-      ${cards}
-      ${COMING.length ? `<section class="card"><h2>Coming next</h2>${COMING.map(c => `<div class="sim-soon"><b>${c.num}. ${esc(c.title)}</b><span class="muted small">${esc(c.sub)}</span></div>`).join("")}</section>` : ""}
-      ${done.length ? `<section class="card"><h2>Your profile</h2><p class="small muted">${done.length} completed run${done.length === 1 ? "" : "s"}. Replays aren’t counted.</p>
-        <h4>Average by dimension</h4>${dimAvg.map(x => `<div class="dombar"><span>${esc(x.d.name)}</span><span class="track"><i style="width:${x.v == null ? 0 : x.v / x.d.w * 100}%"></i></span><span class="small">${x.v == null ? "—" : x.v.toFixed(1) + "/" + x.d.w}</span></div>`).join("")}
-        <h4>Toolkit use</h4>${toolTotals.map(x => `<div class="dombar"><span>${esc(x.t.label)}</span><span class="track"><i style="width:${x.n / maxT * 100}%"></i></span><span class="small">${x.n}</span></div>`).join("")}
-      </section>` : ""}
+      ${inprog.length ? `<section class="card"><h2>Pick up where you left off</h2><ol class="sim-rows">${inprog.map(s => row(s, info[s.id])).join("")}</ol></section>` : ""}
+      ${next ? `<section class="card sim-next"><span class="eyebrow">Recommended next · step ${path.indexOf(next) + 1} of ${path.length}</span><h2>${esc(next.title)}</h2><p class="muted small">${esc(next.subtitle)} · ${esc(next.level)}</p><a class="btn primary" href="#/play/${next.id}" data-new="${next.id}">Start</a></section>`
+        : done === total && total ? `<section class="card sim-next"><span class="eyebrow">All scenarios completed</span><p>Replay any with a score under 70, or try a different path from a decision point in any debrief.</p></section>` : ""}
+      <section class="card sim-filters" aria-label="Find a scenario">
+        <div class="sim-viewtabs" role="tablist"><button role="tab" data-view="area" aria-selected="${f.view !== "path"}">By area</button><button role="tab" data-view="path" aria-selected="${f.view === "path"}">Learning path</button></div>
+        <input type="search" id="sim-q" placeholder="Search titles, tools or concerns (C7)" value="${esc(f.q)}" aria-label="Search scenarios">
+        <div class="sim-fgrid">
+          ${sel("status", "Status", [["all", "Any status"], ["new", "Not started"], ["progress", "In progress"], ["done", "Completed"], ["replay", "Replay recommended"]])}
+          ${sel("level", "Level", [["all", "Any level"], ["Foundation", "Foundation"], ["Intermediate", "Intermediate"], ["Advanced", "Advanced"]])}
+          ${sel("situation", "Situation", [["all", "Any situation"], ["new", "New requests"], ["reassess", "Re-assessments"]])}
+          ${sel("area", "Area", [["all", "All areas"]].concat(AREAS.map(a => [a.id, a.name])))}
+        </div>
+        <p class="small muted sim-count">Showing ${shown.length} of ${total}${filtered ? ` · <button class="linkbtn" id="sim-clear">Clear filters</button>` : ""}</p>
+      </section>
+      ${list}
       <p class="center small"><a href="index.html">Open the full app</a></p>`;
     $("#sim-coach").addEventListener("change", e => { try { localStorage.setItem(COACH_KEY, e.target.checked ? "on" : "off"); } catch (err) {} });
     $$("[data-new]").forEach(a => a.addEventListener("click", () => { Records.remove(curKey(a.dataset.new)); }));
-    $$("[data-restart]").forEach(b => b.addEventListener("click", () => { Records.remove(curKey(b.dataset.restart)); location.hash = "#/play/" + b.dataset.restart; render(); }));
+    $$("[data-f]").forEach(el => el.addEventListener("change", () => { const g = getFilters(); g[el.dataset.f] = el.value; setFilters(g); renderLibrary(); }));
+    $$("[data-view]").forEach(b => b.addEventListener("click", () => { const g = getFilters(); g.view = b.dataset.view; setFilters(g); renderLibrary(); }));
+    $$(".sim-group").forEach(d => d.addEventListener("toggle", () => { if (filtered) return; const g = getFilters(); g.closed = (g.closed || []).filter(x => x !== d.dataset.area); if (!d.open) g.closed.push(d.dataset.area); setFilters(g); }));
+    const qi = $("#sim-q"); let tmr;
+    qi.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(() => { const g = getFilters(); g.q = qi.value; setFilters(g); const pos = qi.selectionStart; renderLibrary(); const n = $("#sim-q"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }, 200); });
+    const clear = $("#sim-clear"); if (clear) clear.addEventListener("click", () => { const g = getFilters(); Object.assign(g, { q: "", status: "all", level: "all", situation: "all", area: "all" }); setFilters(g); renderLibrary(); });
+  }
+
+  function renderProgress() {
+    document.title = "Simulator · Your progress";
+    const { runs, info } = progressOf();
+    const real = runs.filter(r => !r.replay);
+    const total = SCENARIOS.length, doneList = SCENARIOS.filter(s => info[s.id].best);
+    const toolTotals = TOOLS.map(t => ({ t, n: real.reduce((x, r) => x + ((r.tools || {})[t.id] || 0), 0) }));
+    const maxT = Math.max(1, ...toolTotals.map(x => x.n));
+    const dimAvg = DIMS.map(d => { const v = real.map(r => ((r.dims || []).find(x => x.id === d.id) || {}).pts).filter(x => x != null); return { d, v: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; });
+    const weakest = dimAvg.filter(x => x.v != null).sort((a, b) => a.v / a.d.w - b.v / b.d.w)[0];
+    const recent = runs.slice().sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 12);
+    const bar = (label, n, of) => `<div class="dombar"><span>${esc(label)}</span><span class="track"><i style="width:${of ? n / of * 100 : 0}%"></i></span><span class="small">${n}/${of}</span></div>`;
+    main().innerHTML = `<div class="sim-head"><a href="#/" class="small">← Scenarios</a></div>
+      <section class="card"><span class="eyebrow">Your progress</span><h1>${doneList.length} of ${total} scenarios completed</h1>
+        <p class="muted">${real.length} completed run${real.length === 1 ? "" : "s"}. Replays from a decision point aren’t counted.</p></section>
+      ${real.length ? `<section class="card"><h2>Average by dimension</h2>${dimAvg.map(x => `<div class="dombar"><span>${esc(x.d.name)}</span><span class="track"><i style="width:${x.v == null ? 0 : x.v / x.d.w * 100}%"></i></span><span class="small">${x.v == null ? "—" : x.v.toFixed(1) + "/" + x.d.w}</span></div>`).join("")}
+        ${weakest && weakest.v / weakest.d.w < 0.85 ? `<p class="callout small">Your lowest dimension is <b>${esc(weakest.d.name)}</b>. Replays with coaching on are the quickest way to lift it.</p>` : ""}</section>
+      <section class="card"><h2>By area</h2>${AREAS.map(a => { const all = SCENARIOS.filter(s => s.area === a.id); return all.length ? bar(a.name, all.filter(s => info[s.id].best).length, all.length) : ""; }).join("")}
+        <h4>By scenario type (completed only)</h4>${Object.keys(TYPE_NAME).map(t => { const all = SCENARIOS.filter(s => s.type === t && info[s.id].best); return `<div class="dombar"><span>${esc(TYPE_NAME[t])}</span><span class="small">${all.length} completed${all.length ? (n => ` · ${n} right call${n === 1 ? "" : "s"}`)(all.filter(s => info[s.id].best.kind === "right").length) : ""}</span></div>`; }).join("")}</section>
+      <section class="card"><h2>Toolkit use</h2>${toolTotals.map(x => `<div class="dombar"><span>${esc(x.t.label)}</span><span class="track"><i style="width:${x.n / maxT * 100}%"></i></span><span class="small">${x.n}</span></div>`).join("")}</section>
+      <section class="card"><h2>Recent runs</h2><ol class="sim-rows">${recent.map(r => { const s = byId(r.sid); return s ? `<li class="sim-row"><a href="#/play/${s.id}" data-new="${s.id}"><span class="sim-row-num">${s.num}</span><span class="sim-row-main"><b>${esc(s.title)}</b><span class="muted small">${esc((r.at || "").slice(0, 10))}${r.replay ? " · replay" : ""} · ${esc(r.title)}</span></span><span class="sim-row-side"><span class="sim-st">${r.total}/100</span><span class="sim-kind k-${r.kind}">${esc(KIND_NAME[r.kind])}</span></span></a></li>` : ""; }).join("")}</ol></section>` : `<section class="card"><p>No completed runs yet. <a href="#/">Pick a scenario</a> to start.</p></section>`}
+      <section class="card"><h2>Start fresh</h2><p class="small muted">Clears your Simulator scores, runs in progress and filters on every device you sync. Your learning records in the main app aren’t touched.</p><button class="btn small" id="sim-reset">Reset Simulator progress</button></section>`;
+    $$("[data-new]").forEach(a => a.addEventListener("click", () => { Records.remove(curKey(a.dataset.new)); }));
+    $("#sim-reset").addEventListener("click", () => {
+      if (!confirm("Reset all Simulator progress? This deletes your Simulator scores and runs in progress, and can’t be undone.")) return;
+      Records.list("sim:").forEach(r => Records.remove(r.id)); try { localStorage.removeItem(FILTER_KEY); } catch (e) {}
+      renderProgress();
+    });
   }
 
   function phaseBar(cur) {

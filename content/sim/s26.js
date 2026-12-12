@@ -7,6 +7,7 @@
   title: "Just a scheduler",
   subtitle: "AI meeting-scheduling assistant for executive assistants",
   type: "low",
+  area: "workplace",
   level: "Foundation",
   minutes: 20,
   rapport: 70,

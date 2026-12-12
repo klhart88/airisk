@@ -7,7 +7,17 @@ const dir = path.join(__dirname, "..", "content", "sim");
 const only = process.argv[2];
 const ctx = { window: {} }; vm.createContext(ctx);
 fs.readdirSync(dir).filter(f => f.endsWith(".js")).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), "utf8"), ctx, { filename: f }));
-const list = (ctx.window.SIM_SCENARIOS || []).filter(s => !only || s.id === only);
+// Same authoring defaults as js/simulator.js normalize().
+const AREAS = ["payments", "identity", "decisions", "access", "workplace", "vendors", "lifecycle"];
+(ctx.window.SIM_SCENARIOS || []).forEach(s => {
+  s.start = s.start || "brief"; s.minutes = s.minutes || 30; s.rapport = s.rapport || 70; s.situation = s.situation || "new";
+  s.decisionRights = Object.assign({ escalate: "unnecessary", note: "default" }, s.decisionRights || {});
+  if (s.debrief) { s.debrief.lead = Object.assign({ right: 1, faith: 1, missed: 1, over: 1 }, s.debrief.lead || {}); if (s.debrief.writeUp && !s.debrief.writeUp.prompt) s.debrief.writeUp.prompt = "default"; }
+});
+const all = ctx.window.SIM_SCENARIOS || [];
+const dupIds = all.map(s => s.id).filter((v, i, a) => a.indexOf(v) !== i), dupNums = all.map(s => s.num).filter((v, i, a) => a.indexOf(v) !== i);
+if (dupIds.length || dupNums.length) { console.error("Duplicate scenario ids or numbers: " + dupIds.concat(dupNums).join(", ")); process.exit(1); }
+const list = all.filter(s => !only || s.id === only);
 if (!list.length) { console.error("No scenarios found" + (only ? " for " + only : "")); process.exit(1); }
 
 const KINDS = ["strong", "adequate", "weak", "counter"], ROLES = ["right", "nice", "over", "offscope"], QUAL = ["strong", "adequate", "weak"];
@@ -19,8 +29,11 @@ for (const s of list) {
   const err = m => { errors++; console.log(`  ERROR ${s.id}: ${m}`); };
   const warn = m => { warns++; console.log(`  warn  ${s.id}: ${m}`); };
   console.log(`Scenario ${s.id} (#${s.num} ${s.title})`);
-  ["id", "num", "title", "subtitle", "type", "level", "minutes", "rapport", "tags", "cast", "intro", "start", "nodes", "endings", "outcomes", "turningPoints", "debrief"].forEach(k => { if (s[k] == null) err(`missing ${k}`); });
+  ["id", "num", "title", "subtitle", "type", "level", "area", "tags", "cast", "intro", "nodes", "endings", "outcomes", "turningPoints", "debrief"].forEach(k => { if (s[k] == null) err(`missing ${k}`); });
   if (!TYPES.includes(s.type)) err(`type must be one of ${TYPES}`);
+  if (!AREAS.includes(s.area)) err(`area must be one of ${AREAS}`);
+  if (!["new", "reassess"].includes(s.situation)) err("situation must be new or reassess");
+  if (!["Foundation", "Intermediate", "Advanced"].includes(s.level)) err("level must be Foundation, Intermediate or Advanced");
   const cast = new Set((s.cast || []).map(c => c.id));
   const nodes = s.nodes || {};
   if (!nodes[s.start]) err(`start node "${s.start}" not found`);
