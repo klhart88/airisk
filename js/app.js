@@ -105,7 +105,7 @@
     tab = tab || UI.tab[id] || "learn"; UI.tab[id] = tab;
     const lv = E.level(id), i = P.units.findIndex(x => x.id === id), prev = P.units[i - 1], next = P.units[i + 1];
     let h = `<p class="crumbs"><a href="#/units">Units</a> · Part ${u.part} · ${esc(partOf(id).name)}</p>
-      <div class="row gap"><span class="tag">${u.code}</span>${u.bok.map(b => `<span class="tag">BoK ${b}</span>`).join("")}${u.concerns.map(c => `<span class="tag" title="${esc(P.concerns[c])}">${c}</span>`).join("")}</div>
+      <div class="row gap"><span class="tag">${u.code}</span>${u.bok.map(b => `<span class="tag">BoK ${b}</span>`).join("")}${u.concerns.map(c => `<a class="tag taglink" href="#/review/concerns" title="${esc(P.concerns[c])}">${c}</a>`).join("")}</div>
       <h1>${esc(u.title)}</h1><p class="lead">${esc(u.focus || "")}</p>
       <section class="card"><div class="eyebrow">By the end you can</div><ol class="small">${(u.objectives || []).map(o => `<li>${esc(o)}</li>`).join("")}</ol>${checklistHTML(id)}</section>
       <nav class="tabs" role="tablist">${[["learn", "1 Learn"], ["practice", `2 Practice · L${lv}`], ["build", "3 Build"]].map(([k, l]) => `<a role="tab" href="#/u/${id}/${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</nav>`;
@@ -418,7 +418,15 @@
     [[misDue, "Misconceptions"], [rest, "Due today"]].forEach(([list, title]) => { if (!list.length) return; h += `<section class="card"><h2>${title} (${list.length})</h2>${list.map(reviewCardHTML).join("")}</section>`; });
     const all = E.reviewAll(), retired = all.filter(r => r.retired).length;
     h += `<p class="small muted">${all.length - retired} item${all.length - retired === 1 ? "" : "s"} on the ladder · ${retired} retired.</p>`;
+    /* Reference: the nine company concern patterns behind the C-codes on unit pages and in the Simulator. */
+    const jump = route()[1] === "concerns";
+    if (jump) UI.concernsOpen = true;
+    h += `<details class="card concerns-ref" id="concerns" ${UI.concernsOpen ? "open" : ""}><summary><b>Company concerns (C1–C9)</b><span class="small muted"> · reference</span></summary>
+      <p class="small muted">The concern patterns tagged on units and Simulator scenarios. Reference only: nothing here is scored or added to the ladder.</p>
+      <dl class="concerns-list">${Object.entries(P.concerns).map(([c, t]) => { const us = P.units.filter(u => u.concerns.includes(c)); return `<dt><span class="tag">${c}</span></dt><dd>${esc(t)}${us.length ? `<br><span class="small muted">Units: ${us.map(u => `<a href="#/u/${u.id}">${u.code}</a>`).join(", ")}</span>` : ""}</dd>`; }).join("")}</dl></details>`;
     view().innerHTML = h;
+    const det = $("#concerns"); det.addEventListener("toggle", () => { UI.concernsOpen = det.open; });
+    if (jump) { history.replaceState(null, "", "#/review"); setTimeout(() => det.scrollIntoView({ block: "start" }), 0); }
   }
   function reviewCardHTML(r) {
     const k = r.key, st = UI.revShow[k];
