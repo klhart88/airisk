@@ -32,6 +32,7 @@
     { r: "portfolio", label: "Portfolio", icon: "M4 7h16v12H4zM9 7V5h6v2" },
     { r: "ready", label: "Readiness", icon: "M5 20V10M12 20V4M19 20v-7" },
     { href: "advisor.html", label: "Advisor", icon: "M4 5h16v11H9l-5 4z" },
+    { href: "simulator.html", label: "Simulator", icon: "M3 4h12v8H8l-5 4zM18 9h3v9l-4-3h-6v-2" },
     { r: "settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" }
   ];
   const route = () => location.hash.replace(/^#\/?/, "").split("/");

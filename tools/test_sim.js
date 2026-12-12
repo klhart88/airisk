@@ -1,0 +1,133 @@
+// Browser test for the Simulator: plays scenario s10 to every ending, checks scoring, notes, the toolkit,
+// replay, the review-ladder button, the main app's nav link, and renders on desktop and phone.
+// Usage: node tools/test_sim.js     Screenshots go to /home/claude/scratch.
+const { chromium } = require("/opt/npm-tools/node_modules/playwright");
+const path = require("path"), fs = require("fs"), root = path.join(__dirname, "..");
+const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
+(async () => {
+  const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  let fail = 0;
+  const check = (ok, msg) => { if (!ok) { fail++; console.log("  FAIL " + msg); } else console.log("  ok   " + msg); };
+
+  for (const [vw, tag] of [[1280, "desktop"], [390, "phone"]]) {
+    console.log(`-- ${tag}`);
+    const ctx = await b.newContext({ viewport: { width: vw, height: 900 } }); const p = await ctx.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message)); await ctx.route(/supabase\.co/, r => r.abort());
+    const shot = async n => p.screenshot({ path: `${shots}/sim-${tag}-${n}.png`, fullPage: true });
+    const url = `file://${root}/simulator.html`;
+    const click = async sel => { await p.click(sel); await p.waitForTimeout(30); };
+    const nextUntilChoose = async () => { for (let i = 0; i < 20 && await p.$("#sim-next"); i++) await click("#sim-next"); };
+    const pick = async text => { await p.locator(".sim-choice", { hasText: text }).first().click(); await p.waitForTimeout(30); await nextUntilChoose(); };
+    const startRun = async (flags) => {
+      await p.goto(url + "#/"); await p.evaluate(() => localStorage.clear()); await p.goto(url + "#/"); await p.reload(); await p.waitForTimeout(150);
+      await click("[data-new=s10]"); await p.waitForTimeout(100);
+      await click("#sim-go");
+      for (const f of flags) await p.locator(".sim-check", { hasText: f }).click();
+      await click("#sim-brief-go"); await nextUntilChoose();
+    };
+    const evidence = async labels => { for (const l of labels) await p.locator(".sim-check", { hasText: l }).click(); await click("#sim-ev-go"); await p.waitForTimeout(500); await click("#sim-ev-next"); };
+    const decide = async (dec, conds) => {
+      await p.check(`input[name=sim-dec][value=${dec}]`);
+      for (const c of conds) await p.locator("#sim-conds .sim-check", { hasText: c }).click();
+      await click("#sim-decide");
+      for (let i = 0; i < 6 && await p.$("#sim-reveal-next"); i++) await click("#sim-reveal-next");
+    };
+    const endingTitle = () => p.$eval(".sim-outcome h2", e => e.textContent).catch(() => null);
+    const writeUp = async right => { await click("#sim-debrief"); await p.locator("[data-wu]", { hasText: right ? "human in the loop" : "accurate enough" }).first().click(); await p.waitForTimeout(80); };
+    const total = () => p.$eval(".card h2", e => e.textContent).catch(() => "").then(() => p.evaluate(() => window.SimEngine.score().total));
+
+    // 1. Strong path: caught
+    await p.goto(url + "#/"); await p.waitForTimeout(200); await shot("library");
+    await startRun(["refund API", "Autonomous"]);
+    if (tag === "desktop") await shot("opening");
+    await pick("Walk me through what the agent decides");
+    check(!!(await p.$(".sim-choice")), "reaches the demo questions");
+    await p.click('[data-tool="evidence"]'); await p.waitForTimeout(50);
+    check(!!(await p.$(".sim-toolmsg")), "toolkit shows a hint");
+    if (tag === "desktop") await shot("toolkit");
+    await pick("Who decides what");
+    await pick("most it could refund");
+    await pick("return-reason text");
+    if (tag === "desktop") await shot("evidence-pick");
+    await evidence(["Configuration screen", "Sample of 50"]);
+    if (tag === "desktop") await shot("decision");
+    await decide("conditions", ["Hard cap of $150", "Human review of every refund above", "Test the caps in staging", "Daily exception report", "Per-customer cap"]);
+    check((await endingTitle()) === "Caught at intake", "strong path ends Caught at intake");
+    await shot("reveal-caught");
+    await writeUp(true);
+    const t1 = await total(); check(t1 >= 85, `strong path scores 85+ (got ${t1})`);
+    await shot("debrief-caught");
+    await p.click("#sim-ladder"); await p.waitForTimeout(80);
+    check(await p.$eval("#sim-ladder", e => e.disabled && /review ladder/.test(e.textContent)), "takeaway added to the review ladder");
+    check(await p.evaluate(() => !!(window.Store && window.Store.get("v5:rv:sim-s10"))), "ladder record saved under v5:rv:sim-s10");
+    check(await p.evaluate(() => window.Store.list("sim:run:").length === 1), "run saved under sim:run:");
+    // replay from the decision point -> over-controlled
+    await p.locator("[data-replay]", { hasText: "Decision" }).click(); await p.waitForTimeout(80);
+    await decide("reject", []);
+    check((await endingTitle()) === "Over-controlled", "replay from Decision to Reject ends Over-controlled");
+    await writeUp(true);
+    check(await p.evaluate(() => window.Store.list("sim:run:").filter(r => r.data.replay).length === 1), "replay saved and marked as a replay");
+
+    // 2. Weak path: missed (accepts the assurance, weak evidence)
+    await startRun(["EU region"]);
+    await pick("SOC 2 certified");
+    await pick("always a human in the loop");
+    await pick("that covers it");
+    await pick("languages");
+    await evidence(["SOC 2", "white paper"]);
+    await decide("approve", []);
+    check((await endingTitle()) === "Found after the loss", "weak path ends Found after the loss");
+    check(await p.$$eval(".sim-tp li", l => l.length >= 2), "turning points explain the miss");
+    await writeUp(false);
+    const t2 = await total(); check(t2 < 40, `weak path scores under 40 (got ${t2})`);
+    check(await p.$$eval(".opt.wrong", l => l.length === 1), "wrong write-up choice is marked");
+    if (tag === "desktop") await shot("debrief-missed");
+
+    // 3. Right cap, never validated
+    await startRun(["refund API"]);
+    await pick("What problem is this solving");
+    await pick("always a human in the loop");
+    await pick("show me an escalation");
+    await pick("switch the cap on");
+    await pick("change the agent");
+    await evidence(["Configuration screen", "Sample of 50"]);
+    await decide("conditions", ["Hard cap of $150", "Human review of every refund above"]);
+    check((await endingTitle()) === "Right condition, never checked", "cap without validation ends Right condition, never checked");
+    await writeUp(true);
+
+    // 4. Notes, rapport and resume
+    await startRun([]);
+    await pick("How will you stop people abusing");
+    check(await p.$eval(".sim-gauge b.small", e => e.textContent === "Guarded"), "accusatory opener drops rapport to Guarded");
+    await p.goto(url + "#/play/s10"); await p.reload(); await p.waitForTimeout(150);
+    check(!!(await p.$(".sim-choice")), "a run in progress resumes after reload");
+    // walk the demo lines one by one to find the Note button
+    await startRun([]);
+    await p.locator(".sim-choice", { hasText: "Walk me through" }).click();
+    await click("#sim-next"); // reply done -> demo lines
+    let noted = false;
+    for (let i = 0; i < 6 && await p.$("#sim-next"); i++) {
+      if (await p.$("#sim-note:not([disabled])")) { await click("#sim-note"); noted = true; break; }
+      await click("#sim-next");
+    }
+    check(noted, "a clue line offers Note this");
+    await click("#sim-nb");
+    check(await p.$$eval(".sim-nb li", l => l.some(x => /Noted/.test(x.textContent))), "noted line appears in the notebook");
+    if (tag === "phone") await shot("notebook");
+
+    check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
+    await ctx.close();
+  }
+
+  // Main app: nav link present, no errors.
+  const ctx = await b.newContext({ viewport: { width: 390, height: 800 } }); const p = await ctx.newPage(); const errs = [];
+  p.on("pageerror", e => errs.push(e.message)); await ctx.route(/supabase\.co/, r => r.abort());
+  await p.goto(`file://${root}/index.html#/`); await p.waitForTimeout(300);
+  console.log("-- main app");
+  check(await p.$$eval("#nav a", l => l.some(a => a.getAttribute("href") === "simulator.html")), "main app nav links to the Simulator");
+  await p.screenshot({ path: `${shots}/app-phone-nav.png` });
+  check(errs.length === 0, "main app has no page errors");
+  await b.close();
+  console.log(fail ? `${fail} check(s) failed` : "All browser checks pass");
+  process.exit(fail ? 1 : 0);
+})();
