@@ -148,43 +148,96 @@
     renderAsk();
   }
 
-  /* ---------- voice ---------- */
+  /* ---------- voice ----------
+     iPhone/iPad (WebKit) can keep the microphone tied to a finished recognition session, so the
+     next session hears nothing until the app is closed. So: each session is fully torn down
+     (handlers removed, abort) before the next starts, with a short pause on iOS; a watchdog
+     restarts the microphone once if nothing is heard; and if it still hears nothing, the
+     Advisor says so instead of sitting silent. */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let session = 0, heard = false, retried = false, watchdog = null;
+
+  function teardown(r) {
+    if (!r) return;
+    r.onresult = r.onerror = r.onend = null;
+    try { r.abort(); } catch (e) {}
+  }
+
   function startListening() {
     if (controller) controller.abort();
     // A new recording is the next question in the conversation: the thread (and the answer on screen) stay.
     if (pending) { pending = null; busy = false; }
-    finalText = ""; interim = ""; lastQuestion = ""; errorMsg = "";
-    recog = new SR();
-    recog.lang = "en-US";
-    recog.continuous = true;
-    recog.interimResults = true;
-    recog.onresult = e => {
-      interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+    finalText = ""; interim = ""; lastQuestion = ""; errorMsg = ""; retried = false;
+    const prev = recog; recog = null; teardown(prev);
+    listening = true; renderAsk();
+    const id = ++session;
+    setTimeout(() => begin(id), prev && IOS ? 400 : 0);   // let iOS release the previous session's microphone
+  }
+
+  function begin(id) {
+    if (id !== session || !listening) return;
+    const r = new SR(); recog = r; heard = false;
+    r.lang = "en-US";
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = e => {
+      if (r !== recog) return;
+      heard = true;
+      // Rebuild the transcript from every result: WebKit can resend earlier results.
+      let fin = "", inter = "";
+      for (let i = 0; i < e.results.length; i++) {
         const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalText += t; else interim += t;
+        if (e.results[i].isFinal) fin += t; else inter += t;
       }
-      const box = $("#qra-text"); if (box) box.value = (finalText + interim).trim();
-      lastQuestion = (finalText + interim).trim();
+      finalText = fin; interim = inter;
+      const q = (finalText + interim).trim();
+      const box = $("#qra-text"); if (box) box.value = q;
+      lastQuestion = q;
     };
-    recog.onerror = e => {
+    r.onerror = e => {
+      if (r !== recog) return;
       if (e.error === "not-allowed" || e.error === "service-not-allowed") errorMsg = "Microphone access was blocked. Allow it in your browser settings, or type the question.";
       else if (e.error !== "aborted" && e.error !== "no-speech") errorMsg = "Voice capture error (" + e.error + "). You can type the question instead.";
     };
-    recog.onend = () => {
-      const wasListening = listening;
-      listening = false;
+    r.onend = () => {
+      if (r !== recog) return;
+      clearTimeout(watchdog);
+      const wasListening = listening, cancel = r._cancel;
+      listening = false; recog = null; teardown(r);
       const q = (finalText + interim).trim();
-      if (wasListening && q && !recog._cancel) ask(q); else renderAsk();
+      if (wasListening && q && !cancel) ask(q); else renderAsk();
     };
-    try { recog.start(); listening = true; renderAsk(); }
-    catch (e) { errorMsg = "Couldn't start voice capture. Type the question instead."; renderAsk(); }
+    try { r.start(); }
+    catch (err) { recog = null; listening = false; errorMsg = "Couldn't start voice capture. Type the question instead."; renderAsk(); return; }
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      if (r !== recog || heard || !listening) return;
+      if (!retried) {
+        // Nothing heard: restart the microphone once with a fresh session.
+        retried = true; recog = null; teardown(r);
+        setStatus("Restarting the microphone… keep speaking");
+        const next = ++session; setTimeout(() => begin(next), 400);
+      } else {
+        recog = null; teardown(r); listening = false;
+        errorMsg = "The microphone isn't picking up audio. Tap the question box and use your keyboard's microphone to dictate, or close and reopen the app.";
+        renderAsk();
+      }
+    }, retried ? 8000 : 6000);
   }
+
   function stopListening(cancel) {
-    if (!recog || !listening) return;
-    recog._cancel = !!cancel;
-    try { recog.stop(); } catch (e) {}
+    if (!listening) return;
+    clearTimeout(watchdog);
+    const r = recog;
+    if (!r) { listening = false; session++; renderAsk(); return; }   // stopped during the iOS pause
+    r._cancel = !!cancel;
+    try { r.stop(); } catch (e) {}
+    // WebKit sometimes never sends "end" after stop(): finish the session ourselves.
+    setTimeout(() => { if (recog === r && r.onend) r.onend(); }, 1500);
   }
+
+  // Release the microphone if the app goes to the background mid-recording.
+  document.addEventListener("visibilitychange", () => { if (document.hidden && listening) stopListening(true); });
 
   /* ---------- ask ---------- */
   async function ask(q) {
