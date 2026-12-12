@@ -169,6 +169,9 @@
       d += run.conds.reduce((t, id) => t + ((dec.weights || {})[id] || 0), 0) - 0.15 * (over + off);
       if (rights().escalate === "required" && run.decision === "conditions") d *= 0.5;
     }
+    if (run.ending && sc.outcomes[run.ending] && sc.outcomes[run.ending].kind === "faith") {
+      d *= 0.5;   // the right answer, but not reached on evidence
+    }
     let calib = 1 - 0.3 * over - 0.15 * off - 0.1 * run.log.filter(l => l.kind === "weak").length;
     if (run.decision === "reject") calib -= 0.5;
     if (run.decision === "escalate" && rights().escalate === "unnecessary") calib -= 0.1;
