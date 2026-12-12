@@ -7,6 +7,7 @@
   title: "Bank details by email",
   subtitle: "AI assistant that reads the payables mailbox and updates supplier records",
   type: "risk",
+  area: "payments",
   level: "Foundation",
   minutes: 30,
   rapport: 70,

@@ -8,6 +8,7 @@
   title: "Human in the loop",
   subtitle: "AI refund agent for e-commerce returns",
   type: "risk",               // hidden from the learner until the Reveal
+  area: "decisions",
   level: "Foundation",
   minutes: 30,
   rapport: 70,

@@ -9,6 +9,7 @@
   title: "Paid today",
   subtitle: "Instant payouts for marketplace sellers, scored by AI",
   type: "ack",
+  area: "payments",
   level: "Intermediate",
   minutes: 30,
   rapport: 70,
