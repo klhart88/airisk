@@ -113,10 +113,10 @@
     const followUp = turns.length > 0;
     $("#qra-main").innerHTML = `
       <div class="qra-q">
-        <textarea id="qra-text" rows="3" placeholder="${followUp ? (SR ? "Tap Record and ask a follow-up" : "Type a follow-up") : (SR ? "Tap Record and ask the question" : "Type the question")}">${esc(lastQuestion)}</textarea>
+        <textarea id="qra-text" rows="3" enterkeyhint="${KB() ? "send" : "enter"}" placeholder="${KB() ? (followUp ? "Tap Record, then your keyboard's mic, for a follow-up" : "Tap Record, then your keyboard's mic") : followUp ? (SR ? "Tap Record and ask a follow-up" : "Type a follow-up") : (SR ? "Tap Record and ask the question" : "Type the question")}">${esc(lastQuestion)}</textarea>
       </div>
       <div class="qra-controls">
-        ${SR ? `<button id="qra-rec" class="qra-rec ${listening ? "on" : ""}" aria-label="${listening ? "Stop recording" : "Record"}"><span></span>${listening ? "Stop" : "Record"}</button>` : ""}
+        ${SR || KB() ? `<button id="qra-rec" class="qra-rec ${listening ? "on" : ""}" aria-label="${listening ? "Stop recording" : "Record"}"><span></span>${listening ? "Stop" : "Record"}</button>` : ""}
         <button id="qra-ask" class="btn primary">Ask</button>
         <button id="qra-clear" class="btn" title="${followUp ? "Clear the conversation and start a new topic" : "Clear"}">${followUp || pending ? "New topic" : "Clear"}</button>
       </div>
@@ -133,12 +133,23 @@
         <summary>Earlier in this conversation (${earlier.length})</summary>
         ${earlier.map(t => `<div class="qra-turn"><p class="qra-turn-q">${esc(t.q)}</p><p class="qra-turn-a">${answerHTML(t.a)}</p></div>`).join("")}
       </details>` : ""}`;
-    if (!SR) setStatus("Voice isn't available in this browser — type the question instead.");
+    if (!SR && !KB()) setStatus("Voice isn't available in this browser — type the question instead.");
     $("#qra-ask").addEventListener("click", () => ask($("#qra-text").value));
     $("#qra-clear").addEventListener("click", newTopic);
     $("#qra-text").addEventListener("input", e => { lastQuestion = e.target.value; });
-    $("#qra-text").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(e.target.value); });
-    if (SR) $("#qra-rec").addEventListener("click", () => listening ? stopListening(false) : startListening());
+    $("#qra-text").addEventListener("keydown", e => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      if (e.metaKey || e.ctrlKey || (KB() && !e.shiftKey)) { e.preventDefault(); sendFromBox(e.target); }
+    });
+    $("#qra-text").addEventListener("beforeinput", e => {
+      if (KB() && (e.inputType === "insertLineBreak" || e.inputType === "insertParagraph")) { e.preventDefault(); sendFromBox(e.target); }
+    });
+    if (KB()) $("#qra-rec").addEventListener("click", () => {
+      const box = $("#qra-text"); box.focus();                  // must happen inside the tap so iOS opens the keyboard
+      box.setSelectionRange(box.value.length, box.value.length);
+      setStatus("Tap the mic on your keyboard, speak, then tap Send");
+    });
+    else if (SR) $("#qra-rec").addEventListener("click", () => listening ? stopListening(false) : startListening());
   }
 
   function newTopic() {
@@ -156,6 +167,19 @@
      Advisor says so instead of sitting silent. */
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   let session = 0, heard = false, retried = false, watchdog = null;
+
+  /* iPhone/iPad: the built-in recognition goes silent after the first question, so by default Record
+     opens the keyboard instead: tap its microphone, speak, then tap Send (the return key). Settings
+     can switch back to built-in recognition if a later iOS fixes it. Laptops are unaffected. */
+  const VOICE_KEY = LOCAL.replace("local.v1", "voice");
+  function voiceMode() { try { return localStorage.getItem(VOICE_KEY) || "keyboard"; } catch (e) { return "keyboard"; } }
+  const KB = () => IOS && voiceMode() === "keyboard";
+  let lastSend = 0;
+  function sendFromBox(box) {
+    if (Date.now() - lastSend < 500) return;      // Return can arrive as both keydown and beforeinput
+    lastSend = Date.now();
+    setTimeout(() => { const q = box.value; box.blur(); ask(q); }, 100);   // let dictation finish inserting text
+  }
 
   function teardown(r) {
     if (!r) return;
@@ -375,6 +399,11 @@
         <div class="row gap"><button class="btn primary small" id="qra-save">Save</button>${s.key ? `<button class="btn small" id="qra-remove">Remove key from this device</button>` : ""}</div>
         <p id="qra-msg" class="small"></p>
       </section>
+      ${IOS ? `<section class="card"><h2>Voice on iPhone</h2>
+        <p class="small muted">iPhone's built-in speech recognition often goes silent after the first question in a web page, so Record opens the keyboard: tap its microphone, speak, then tap Send.</p>
+        <label class="lbl" for="qra-voice">Record uses</label>
+        <select id="qra-voice"><option value="keyboard" ${voiceMode() === "keyboard" ? "selected" : ""}>Keyboard dictation (recommended)</option><option value="builtin" ${voiceMode() === "builtin" ? "selected" : ""}>Built-in recognition</option></select>
+      </section>` : ""}
       ${ss ? `<section class="card"><h2>History sync</h2><p class="small muted">${ss.signedIn ? "Saved questions sync to your account (" + esc(ss.email) + "). The API key never syncs." : "Not signed in: saved questions stay on this device. Sign in from the main app's Settings."}</p></section>` : ""}
       <p class="center small"><a href="index.html">Open the full app</a></p>`;
     $("#qra-save").addEventListener("click", () => {
@@ -386,6 +415,7 @@
       AI.save(patch);
       view = "ask"; render();
     });
+    if ($("#qra-voice")) $("#qra-voice").addEventListener("change", e => { try { localStorage.setItem(VOICE_KEY, e.target.value); } catch (err) {} });
     if ($("#qra-remove")) $("#qra-remove").addEventListener("click", () => { if (confirm("Remove the API key from this device?")) { AI.clearKey(); renderSettings(true); } });
   }
 
