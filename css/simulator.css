@@ -90,7 +90,8 @@ body.sim main { max-width: 760px; padding-bottom: calc(40px + var(--safe-b)); }
 .sim-tp { padding-left: 20px; }
 .sim-kind { display: inline-block; font-size: .74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--sunk); color: var(--ink2); }
 .sim-kind.k-right { background: var(--good-soft); color: var(--ok); }
-.sim-kind.k-over { background: var(--warn-soft); color: var(--warn); }
+.sim-kind.k-over, .sim-kind.k-faith { background: var(--warn-soft); color: var(--warn); }
+.k-faith .sim-cal span { border-top-color: var(--warn); }
 .sim-kind.k-missed { background: var(--bad-soft); color: var(--bad); }
 
 /* debrief */
@@ -98,6 +99,8 @@ body.sim main { max-width: 760px; padding-bottom: calc(40px + var(--safe-b)); }
 .sim-chain li { position: relative; padding: 8px 12px; border-radius: 8px; background: var(--sunk); margin: 0 0 22px; }
 .sim-chain li:not(:last-child)::after { content: "\2193"; position: absolute; left: 50%; bottom: -21px; color: var(--ink3); }
 .sim-chain li:last-child { background: var(--bad-soft); font-weight: 650; }
+.sim-chain.good li:last-child { background: var(--good-soft); }
+.sc-fig.c4 { fill: #7a5ea8; }
 .sim-replays { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .sim-replays .btn { text-align: left; justify-content: flex-start; }
 

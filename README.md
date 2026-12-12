@@ -77,5 +77,10 @@ scenarios hide a real gap, some are low risk and should be cleared quickly, and 
 - Each scenario is a data file in `content/sim/`. After adding one, run `node tools/check_sim.js` (must end
   "All checks pass": every branch leads somewhere and every ending can be reached), then `node tools/update_shell.js`
   to list it in `simulator.html` and `sw.js`, and `node tools/test_sim.js` for the browser test.
-- Pilot: scenario #10, "Human in the loop" (AI refund agent). The full design is in the Simulator design document.
+- Pilot scenarios: #2 "Bank details by email", #6 "Certified liveness", #10 "Human in the loop" (risk present);
+  #26 "Just a scheduler" (low risk: confirm and clear); #32 "Paid today" (acknowledged risk that must go to the
+  risk committee). The full design is in the Simulator design document.
+- Scenario options: `type` (`risk`, `low`, `ack`), `decisionRights` (whether recommending to the risk committee is
+  `unnecessary`, `optional` or `required`), decision `base` scores (so approving can be the right call), and a
+  debrief `observation` (audit finding) or `record` (clearance note or risk acceptance).
 

@@ -11,7 +11,7 @@ const list = (ctx.window.SIM_SCENARIOS || []).filter(s => !only || s.id === only
 if (!list.length) { console.error("No scenarios found" + (only ? " for " + only : "")); process.exit(1); }
 
 const KINDS = ["strong", "adequate", "weak", "counter"], ROLES = ["right", "nice", "over", "offscope"], QUAL = ["strong", "adequate", "weak"];
-const TYPES = ["risk", "low", "ack"], OUT = ["right", "over", "missed"], DECS = ["approve", "conditions", "escalate", "reject"];
+const TYPES = ["risk", "low", "ack"], OUT = ["right", "faith", "over", "missed"], DECS = ["approve", "conditions", "escalate", "reject"];
 const TOOLS = ["objective", "scenario", "evidence", "sowhat", "notice", "sod", "better", "ccce"];
 let errors = 0, warns = 0;
 
@@ -66,8 +66,9 @@ for (const s of list) {
       decNode = n;
       n.conditions.forEach(c => { if (!ROLES.includes(c.role)) err(`${at} ${c.id}: role must be one of ${ROLES}`); });
       Object.keys(n.weights || {}).forEach(k => { if (!n.conditions.some(c => c.id === k)) err(`${at}: weight for unknown condition ${k}`); });
-      const sum = Object.values(n.weights || {}).reduce((a, b) => a + b, 0);
-      if (Math.abs(sum - 1) > 0.001) err(`${at}: weights add up to ${sum}, not 1`);
+      Object.keys(n.base || {}).forEach(k => { if (!DECS.includes(k)) err(`${at}: base score for unknown decision ${k}`); });
+      const sum = Object.values(n.weights || {}).reduce((a, b) => a + b, 0) + Math.max(0, ...["conditions", "escalate"].map(k => (n.base || {})[k] || 0));
+      if (Math.abs(sum - 1) > 0.001) err(`${at}: the best conditions score adds up to ${sum}, not 1`);
     } else err(`${at}: unknown type "${n.type}"`);
   }
   targets.forEach(([w, t]) => { if (t && !nodes[t]) err(`${w}: goes to missing node "${t}"`); if (!t && !w.includes("choice")) err(`${w}: no next node`); });
@@ -105,7 +106,7 @@ for (const s of list) {
   };
   (s.endings || []).forEach((e, i) => { checkWhen(e.when || {}, `ending rule ${i + 1}`); if (!s.outcomes[e.ending]) err(`ending rule ${i + 1}: no outcome "${e.ending}"`); });
   if (s.endings && Object.keys(s.endings[s.endings.length - 1].when || {}).length) err("the last ending rule must be a catch-all ({})");
-  (s.turningPoints || []).forEach((t, i) => checkWhen(t.when || {}, `turning point ${i + 1}`));
+  (s.turningPoints || []).forEach((t, i) => { checkWhen(t.when || {}, `turning point ${i + 1}`); (t.on || []).forEach(e => { if (!(s.outcomes || {})[e]) err(`turning point ${i + 1}: unknown ending "${e}"`); }); });
   Object.entries(s.outcomes || {}).forEach(([k, o]) => { if (!OUT.includes(o.kind)) err(`outcome ${k}: kind must be one of ${OUT}`); if (!o.panels || o.panels.length < 3) err(`outcome ${k}: needs at least 3 panels`); });
 
   const match = (w, st) => {
@@ -136,7 +137,9 @@ for (const s of list) {
   if (!dr) warn("no decisionRights: escalation is treated as optional and the debrief won't explain who owns the decision");
   const d = s.debrief || {};
   if (!d.writeUp || (d.writeUp.options || []).filter(o => o.right).length !== 1) err("debrief write-up needs exactly one right option");
-  ["observation", "lead", "soWhat", "ideal", "takeaway", "term"].forEach(k => { if (!d[k]) err(`debrief missing ${k}`); });
+  ["lead", "soWhat", "ideal", "takeaway", "term"].forEach(k => { if (!d[k]) err(`debrief missing ${k}`); });
+  if (!d.observation && !(d.record && d.record.title && (d.record.rows || []).length)) err("debrief needs an observation (finding) or a record (clearance note or risk acceptance)");
+  Object.values(s.outcomes || {}).forEach(o => { if (!(d.lead || {})[o.kind]) warn(`debrief lead has no line for ending kind "${o.kind}"`); });
   console.log(`  ${uniq.size} flag paths · endings reached: ${Object.entries(hit).map(([k, v]) => k + " " + v).join(", ")}`);
 }
 console.log(errors ? `${errors} error(s), ${warns} warning(s)` : `All checks pass${warns ? ` (${warns} warning(s))` : ""}`);

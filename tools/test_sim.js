@@ -134,6 +134,66 @@ const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
     await ctx.close();
   }
 
+  // Every scenario: the best path gets the right call, a weak path doesn't, rejecting is over-controlled.
+  {
+    console.log("-- every scenario");
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message)); await ctx.route(/supabase\.co/, r => r.abort());
+    const url = `file://${root}/simulator.html`;
+    const ids = await (async () => { await p.goto(url + "#/"); await p.waitForTimeout(150); return p.evaluate(() => window.SimEngine.SCENARIOS.map(s => s.id)); })();
+    const play = async (id, mode) => {
+      await p.goto(url + "#/"); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(120);
+      await p.click(`[data-new=${id}]`); await p.waitForTimeout(60); await p.click("#sim-go");
+      const sc = await p.evaluate(i => window.SimEngine.SCENARIOS.find(s => s.id === i), id);
+      for (let step = 0; step < 80; step++) {
+        const st = await p.evaluate(() => { const r = window.SimEngine.state(); return { node: r.node, sub: r.sub }; });
+        const n = sc.nodes[st.node];
+        if (st.sub === "reveal" || st.sub === "debrief") break;
+        if (n.type === "brief") {
+          const want = mode === "best" ? n.items.filter(i => i.good).slice(0, n.pick).map(i => i.id) : [];
+          for (const v of want) await p.check(`.sim-check input[value="${v}"]`);
+          await p.click("#sim-brief-go");
+        } else if (n.type === "evidence") {
+          const order = { strong: 0, adequate: 1, weak: 2 };
+          const items = n.items.slice().sort((a, b2) => mode === "best" ? order[a.quality] - order[b2.quality] : order[b2.quality] - order[a.quality]).slice(0, n.pick);
+          for (const it of items) await p.check(`.sim-check input[value="${it.id}"]`);
+          await p.click("#sim-ev-go"); await p.waitForTimeout(50); await p.click("#sim-ev-next");
+        } else if (n.type === "decision") {
+          const req = (sc.decisionRights || {}).escalate === "required";
+          const dec = mode === "reject" ? "reject" : mode === "worst" ? "approve" : req ? "escalate" : sc.type === "low" ? "approve" : "conditions";
+          await p.check(`input[name=sim-dec][value=${dec}]`);
+          if (dec === "conditions" || dec === "escalate") for (const c of n.conditions.filter(c => c.role === "right")) await p.check(`#sim-conds input[value="${c.id}"]`);
+          await p.click("#sim-decide");
+        } else if (st.sub === "choose") {
+          const pref = mode === "best" ? ["strong"] : ["adequate", "weak", "strong"];
+          let k = -1; for (const kind of pref) { k = n.choices.findIndex(c => c.kind === kind); if (k >= 0) break; }
+          await p.click(`.sim-choice[data-ch="${k}"]`);
+        } else {
+          if (mode === "best" && await p.$("#sim-note:not([disabled])")) await p.click("#sim-note");
+          await p.click("#sim-next");
+        }
+        await p.waitForTimeout(20);
+      }
+      for (let i = 0; i < 8 && await p.$("#sim-reveal-next"); i++) await p.click("#sim-reveal-next");
+      const kind = await p.$eval(".sim-reveal", e => (e.className.match(/k-(\w+)/) || [])[1]);
+      const title = await p.$eval(".sim-outcome h2", e => e.textContent);
+      await p.click("#sim-debrief");
+      const right = await p.evaluate(i => window.SimEngine.SCENARIOS.find(s => s.id === i).debrief.writeUp.options.findIndex(o => o.right), id);
+      await p.click(`[data-wu="${right}"]`); await p.waitForTimeout(60);
+      const total = await p.evaluate(() => window.SimEngine.score().total);
+      if (mode === "best") await p.screenshot({ path: `${shots}/all-${id}-debrief.png`, fullPage: true });
+      return { kind, title, total };
+    };
+    for (const id of ids) {
+      const best = await play(id, "best"), worst = await play(id, "worst"), rej = await play(id, "reject");
+      check(best.kind === "right" && best.total >= 85, `${id}: best path \u2192 ${best.title} (${best.total}/100)`);
+      check(worst.kind !== "right" && worst.total < 70, `${id}: weak path \u2192 ${worst.title} (${worst.total}/100)`);
+      check(rej.kind === "over", `${id}: reject \u2192 ${rej.title}`);
+    }
+    check(errs.length === 0, "no page errors across all scenarios" + (errs.length ? ": " + errs.join(" | ") : ""));
+    await ctx.close();
+  }
+
   // Main app: nav link present, no errors.
   const ctx = await b.newContext({ viewport: { width: 390, height: 800 } }); const p = await ctx.newPage(); const errs = [];
   p.on("pageerror", e => errs.push(e.message)); await ctx.route(/supabase\.co/, r => r.abort());

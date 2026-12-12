@@ -38,8 +38,10 @@
     { num: 6, title: "Certified liveness", sub: "AI onboarding with deepfake exposure" },
     { num: 2, title: "Bank details by email", sub: "AI email assistant that updates supplier records" },
     { num: 26, title: "Just a scheduler", sub: "AI meeting-scheduling assistant" },
-    { num: 32, title: "Paid today", sub: "Instant seller payouts with AI risk scoring" }
-  ];
+    { num: 32, title: "Paid today", sub: "Instant seller payouts with AI risk scoring" },
+    { num: 36, title: "Nothing has changed", sub: "Wire platform gains AI \u201cpayment repair\u201d (re-assessment)" },
+    { num: 41, title: "After the acquisition", sub: "Expense system with new users mapped in (re-assessment)" }
+  ].filter(c => !(window.SIM_SCENARIOS || []).some(s => s.num === c.num));
   const PHASES = [
     ["brief", "Brief"], ["opening", "Opening"], ["walkthrough", "Walkthrough"], ["probe", "Probe"],
     ["evidence", "Evidence"], ["decision", "Decision"], ["reveal", "Reveal"], ["debrief", "Debrief"]
@@ -69,7 +71,7 @@
   const KIND_PTS = { strong: 1, adequate: 0.5, weak: 0.1, counter: 0 };
   const KIND_COST = { strong: 4, adequate: 3, weak: 4, counter: 3 };
   const TYPE_NAME = { risk: "Risk present", low: "Low or no risk", ack: "Acknowledged risk" };
-  const KIND_NAME = { right: "Right call", over: "Over-controlled", missed: "Missed" };
+  const KIND_NAME = { right: "Right call", faith: "Unchecked", over: "Over-controlled", missed: "Missed" };
   const rating = n => n >= 85 ? "Ready to sit at the table" : n >= 70 ? "Developing" : "Replay recommended";
   const PERSON = (tone, mood) => `<svg viewBox="0 0 64 64" aria-hidden="true" class="sc-fig ${tone || ""}"><circle cx="32" cy="22" r="12"/><path d="M10 60c0-13 10-21 22-21s22 8 22 21z"/>${mood === "defensive" ? `<path class="sim-arms" d="M18 50h28"/>` : ""}</svg>`;
 
@@ -137,9 +139,9 @@
     const dec = Object.values(sc.nodes).find(n => n.type === "decision");
     const roles = id => (dec.conditions.find(c => c.id === id) || {}).role;
     const over = run.conds.filter(id => roles(id) === "over").length, off = run.conds.filter(id => roles(id) === "offscope").length;
-    let d = 0;
+    let d = ((dec.base || {})[run.decision]) || 0;
     if (run.decision === "conditions" || run.decision === "escalate") {
-      d = run.conds.reduce((t, id) => t + ((dec.weights || {})[id] || 0), 0) - 0.15 * (over + off);
+      d += run.conds.reduce((t, id) => t + ((dec.weights || {})[id] || 0), 0) - 0.15 * (over + off);
       if (rights().escalate === "required" && run.decision === "conditions") d *= 0.5;
     }
     let calib = 1 - 0.3 * over - 0.15 * off - 0.1 * run.log.filter(l => l.kind === "weak").length;
@@ -246,7 +248,7 @@
         <label class="sim-toggle"><input type="checkbox" id="sim-coach" ${coachDefault() ? "checked" : ""}> Coaching nudges after weaker choices</label>
       </section>
       ${cards}
-      <section class="card"><h2>Coming next in the pilot</h2>${COMING.map(c => `<div class="sim-soon"><b>${c.num}. ${esc(c.title)}</b><span class="muted small">${esc(c.sub)}</span></div>`).join("")}</section>
+      ${COMING.length ? `<section class="card"><h2>Coming next</h2>${COMING.map(c => `<div class="sim-soon"><b>${c.num}. ${esc(c.title)}</b><span class="muted small">${esc(c.sub)}</span></div>`).join("")}</section>` : ""}
       ${done.length ? `<section class="card"><h2>Your profile</h2><p class="small muted">${done.length} completed run${done.length === 1 ? "" : "s"}. Replays aren’t counted.</p>
         <h4>Average by dimension</h4>${dimAvg.map(x => `<div class="dombar"><span>${esc(x.d.name)}</span><span class="track"><i style="width:${x.v == null ? 0 : x.v / x.d.w * 100}%"></i></span><span class="small">${x.v == null ? "—" : x.v.toFixed(1) + "/" + x.d.w}</span></div>`).join("")}
         <h4>Toolkit use</h4>${toolTotals.map(x => `<div class="dombar"><span>${esc(x.t.label)}</span><span class="track"><i style="width:${x.n / maxT * 100}%"></i></span><span class="small">${x.n}</span></div>`).join("")}
@@ -368,7 +370,7 @@
   }
   function renderReveal() {
     const o = sc.outcomes[run.ending];
-    const tps = sc.turningPoints.filter(t => matches(t.when));
+    const tps = sc.turningPoints.filter(t => (!t.on || t.on.includes(run.ending)) && matches(t.when));
     const panels = revealPanels(o);
     const shown = panels.slice(0, revealStep + 1);
     const done = revealStep >= panels.length - 1;
@@ -389,9 +391,12 @@
     const order = seededOrder(d.writeUp.options.length, run.seed + 7);
     return `<section class="card"><span class="eyebrow">Debrief</span><h1>${esc(sc.title)}</h1>
         <p>This scenario was <b>${esc(TYPE_NAME[sc.type])}</b>. Your ending: <span class="sim-kind k-${o.kind}">${esc(KIND_NAME[o.kind])}</span> ${esc(o.title)}.</p></section>
-      <section class="card"><h2>${o.kind === "right" ? "The finding you prevented" : o.kind === "over" ? "The finding still waiting to happen" : "The finding"}</h2>
+      ${ob ? `<section class="card"><h2>${o.kind === "right" ? "The finding you prevented" : o.kind === "over" ? "The finding still waiting to happen" : "The finding"}</h2>
         <p class="small muted">${esc((d.lead || {})[o.kind] || "")}</p>
-        <dl class="sim-fields sim-finding"><dt>What was found <span>(condition)</span></dt><dd>${esc(ob.condition)}</dd><dt>What should happen <span>(criteria)</span></dt><dd>${esc(ob.criteria)}</dd><dt>Why it happened <span>(cause)</span></dt><dd>${answered ? esc(ob.cause) : "<i>Choose below</i>"}</dd><dt>Impact <span>(effect)</span></dt><dd>${esc(ob.effect)}</dd><dt>Fix <span>(recommendation)</span></dt><dd>${esc(ob.rec)}</dd></dl>
+        <dl class="sim-fields sim-finding"><dt>What was found <span>(condition)</span></dt><dd>${esc(ob.condition)}</dd><dt>What should happen <span>(criteria)</span></dt><dd>${esc(ob.criteria)}</dd><dt>Why it happened <span>(cause)</span></dt><dd>${answered ? esc(ob.cause) : "<i>Choose below</i>"}</dd><dt>Impact <span>(effect)</span></dt><dd>${esc(ob.effect)}</dd><dt>Fix <span>(recommendation)</span></dt><dd>${esc(ob.rec)}</dd></dl>`
+      : `<section class="card"><h2>${esc(d.record.title)}</h2>
+        <p class="small muted">${esc((d.lead || {})[o.kind] || "")}</p>
+        <dl class="sim-fields sim-finding">${d.record.rows.map(r => `<dt>${esc(r[0])} ${r[1] ? `<span>(${esc(r[1])})</span>` : ""}</dt><dd>${r[3] && !answered ? "<i>Choose below</i>" : esc(r[2])}</dd>`).join("")}</dl>`}
         <p class="prompt">${esc(d.writeUp.prompt)}</p>
         ${order.map(k => { const op = d.writeUp.options[k]; const cls = answered ? (op.right ? "right" : run.writePick === k ? "wrong" : "") : ""; return `<button class="opt ${cls}" data-wu="${k}" ${answered ? "disabled" : ""}>${esc(op.text)}</button>`; }).join("")}
         ${answered ? `<p class="explain">${esc(d.writeUp.why)}</p>` : ""}
@@ -404,7 +409,7 @@
       ${rights().note ? `<section class="card"><h2>Who owns this decision?</h2><p>${esc(rights().note)}</p>
         <p class="small muted">You chose: <b>${esc((DECISIONS.find(x => x[0] === run.decision) || ["", "—"])[1])}</b>.</p>
         <h4>When to recommend to the risk committee</h4><ul class="small">${ESCALATE_WHEN.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-      <section class="card"><h2>The “So what?” chain</h2><ol class="sim-chain">${d.soWhat.map(s => `<li>${esc(s)}</li>`).join("")}</ol></section>
+      <section class="card"><h2>The “So what?” chain</h2><ol class="sim-chain ${d.soWhatTone === "good" ? "good" : ""}">${d.soWhat.map(s => `<li>${esc(s)}</li>`).join("")}</ol></section>
       <section class="card"><h2>The ideal path</h2><ol>${d.ideal.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
         <h4>Your path</h4><ol class="small">${run.log.map(l => `<li><span class="sim-kind k-${l.kind === "strong" ? "right" : l.kind === "adequate" ? "over" : "missed"}">${esc(l.kind)}</span> ${esc(l.text)}</li>`).join("")}</ol></section>
       <section class="card hero"><span class="eyebrow">Takeaway</span><p class="sc-take">${esc(d.takeaway)}</p>
@@ -427,7 +432,12 @@
     if (!full("decision")) t.push("Decision: compare your conditions with the ideal path below.");
     const escNote = run.decision === "escalate" && rights().escalate === "unnecessary";
     const dec = Object.values(sc.nodes).find(n => n.type === "decision"), role = id => (dec.conditions.find(c => c.id === id) || {}).role;
-    if (!full("calib") && (run.conds.some(id => ["over", "offscope"].includes(role(id))) || run.decision === "reject" || run.log.some(l => l.kind === "weak") || !escNote)) t.push("Calibration: some choices or conditions went further than the risk needed, or used time without learning anything.");
+    run.conds.filter(id => role(id) === "over").forEach(id => { const c = dec.conditions.find(x => x.id === id); t.push(`Calibration: \u201c${c.text}\u201d went further than this risk needed.${c.why ? " " + c.why : ""}`); });
+    run.conds.filter(id => role(id) === "offscope").forEach(id => { const c = dec.conditions.find(x => x.id === id); t.push(`Calibration: \u201c${c.text}\u201d isn\u2019t a fraud condition for this tool.${c.why ? " " + c.why : " Note it and route it to its owner."}`); });
+    if (run.decision === "reject") t.push("Calibration: rejecting a tool whose risk could be controlled pushes the business to go around the process.");
+    const weak = run.log.filter(l => l.kind === "weak").length;
+    if (weak) t.push(`Calibration: ${weak === 1 ? "one question" : weak + " questions"} used interview time without learning anything that mattered.`);
+    if (!full("calib") && !t.some(x => x.startsWith("Calibration")) && !escNote) t.push("Calibration: some choices went further than the risk needed.");
     if (run.decision === "escalate" && rights().escalate === "unnecessary") t.push("Calibration: this decision was within your authority. Recommending it to the committee added a delay without adding protection (see “Who owns this decision?”).");
     if (rights().escalate === "required" && (run.decision === "approve" || run.decision === "conditions")) t.push("Decision: this risk was above your authority to accept. It needed the risk committee.");
     if (!full("craft")) t.push("Interview craft: challenging or leading questions cost you rapport.");
