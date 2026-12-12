@@ -131,9 +131,12 @@ for (const s of list) {
   Object.keys(s.outcomes || {}).forEach(k => { if (!hit[k]) err(`outcome "${k}" can never be reached`); });
   if (!Object.values(s.outcomes || {}).some(o => o.kind === "right")) err("no right-call outcome");
 
+  const dr = s.decisionRights;
+  if (dr && !["unnecessary", "optional", "required"].includes(dr.escalate)) err("decisionRights.escalate must be unnecessary, optional or required");
+  if (!dr) warn("no decisionRights: escalation is treated as optional and the debrief won't explain who owns the decision");
   const d = s.debrief || {};
   if (!d.writeUp || (d.writeUp.options || []).filter(o => o.right).length !== 1) err("debrief write-up needs exactly one right option");
-  ["observation", "soWhat", "ideal", "takeaway", "term"].forEach(k => { if (!d[k]) err(`debrief missing ${k}`); });
+  ["observation", "lead", "soWhat", "ideal", "takeaway", "term"].forEach(k => { if (!d[k]) err(`debrief missing ${k}`); });
   console.log(`  ${uniq.size} flag paths · endings reached: ${Object.entries(hit).map(([k, v]) => k + " " + v).join(", ")}`);
 }
 console.log(errors ? `${errors} error(s), ${warns} warning(s)` : `All checks pass${warns ? ` (${warns} warning(s))` : ""}`);
