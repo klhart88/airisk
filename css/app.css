@@ -257,3 +257,8 @@ main.wide { max-width: 960px; }
 .sc-note { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--l2); border-radius: var(--r); background: var(--card); }
 .sc-note .fld { margin: 8px 0; } .kqhide { margin-top: 4px; }
 .sc-end .chip { background: var(--card); color: var(--ink2); border: 1px solid var(--line); }
+
+/* Review: company concerns reference */
+a.taglink { text-decoration: none; } a.taglink:hover, a.taglink:focus-visible { background: var(--accent); color: #fff; }
+.concerns-ref { scroll-margin-top: 72px; } .concerns-ref summary { cursor: pointer; }
+.concerns-list { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; margin: 10px 0 0; } .concerns-list dt { margin: 0; } .concerns-list dd { margin: 0; line-height: 1.4; }
