@@ -1,0 +1,105 @@
+/* Interview Simulator: builds on app.css (cards, buttons, scene cast and bubbles). */
+body.sim main { max-width: 760px; padding-bottom: calc(40px + var(--safe-b)); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sim-head { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.sim-head a { text-decoration: none; }
+.sim-toggle { display: flex; gap: 8px; align-items: center; font-size: .9rem; margin: 6px 0 10px; cursor: pointer; }
+.sim-best { font-size: .8rem; font-weight: 650; color: var(--accent); }
+.sim-soon { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--line); }
+.sim-soon:first-of-type { border-top: 0; }
+.sim-how { padding-left: 20px; margin: 10px 0; }
+
+/* phases */
+.sim-phases { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; list-style: none; padding: 0; margin: 0 0 12px; }
+.sim-phases li { display: flex; flex-direction: column; gap: 4px; font-size: .68rem; color: var(--ink3); text-align: center; }
+.sim-phases i { height: 5px; border-radius: 3px; background: var(--sunk); }
+.sim-phases li.done i { background: var(--l2); }
+.sim-phases li.on i { background: var(--l3); }
+.sim-phases li.on { color: var(--ink); font-weight: 650; }
+.sim-phase-now { display: none; margin: -6px 0 12px; font-size: .8rem; font-weight: 650; color: var(--ink2); }
+@media (max-width: 520px) { .sim-phases span { display: none; } .sim-phase-now { display: block; } }
+
+/* gauges and notebook */
+.sim-gauges { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 0 0 12px; }
+.sim-gauge { display: flex; align-items: center; gap: 8px; }
+.sim-gauge .track { width: 110px; height: 8px; background: var(--sunk); border-radius: 4px; overflow: hidden; }
+.sim-gauge .track i { display: block; height: 100%; background: var(--ok); transition: width .4s ease; }
+.sim-gauge .track.r-guarded i { background: var(--warn); }
+.sim-gauge .track.r-closed i { background: var(--bad); }
+.sim-gauges .btn { margin-left: auto; }
+.sim-notebook { border-left: 4px solid var(--navy); }
+.sim-nb { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
+.sim-nb li { padding: 6px 0; border-top: 1px solid var(--line); }
+.sim-nb li:first-child { border-top: 0; }
+
+/* stage */
+.sim-stage { padding: 14px; border-radius: var(--r); background: var(--sunk); margin: 0 0 12px; }
+.sim-talk { min-height: 96px; display: flex; align-items: flex-end; margin-bottom: 14px; }
+.sim-narr { width: 100%; font-style: italic; color: var(--ink2); text-align: center; font-size: .92rem; animation: scfade .4s ease; }
+.sim-bubble { border-left-width: 4px; }
+.sim-bubble.m-open { border-left-color: var(--ok); }
+.sim-bubble.m-hesitant { border-left-color: var(--warn); }
+.sim-bubble.m-defensive { border-left-color: var(--bad); }
+.sc-person { transition: opacity .25s, transform .3s; }
+.sim-m-open.on { transform: translateY(-3px); }
+.sim-m-hesitant.on .sc-fig { animation: sim-wobble .6s ease 2; }
+.sim-m-defensive .sc-fig { transform: scale(.94); filter: saturate(.6); }
+.sim-arms { stroke: var(--card); stroke-width: 4; stroke-linecap: round; }
+@keyframes sim-wobble { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.sim-ctrl { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 14px; }
+.sim-coachcard { border-left: 4px solid var(--warn); }
+
+/* choices and toolkit */
+.sim-choice { font-size: .96rem; }
+.sim-tools { margin: 0 0 10px; }
+.sim-tools > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.sim-tool { font: inherit; font-size: .8rem; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink2); cursor: pointer; }
+.sim-tool:hover { border-color: var(--accent); color: var(--accent); }
+.sim-toolmsg { animation: scpop .3s ease; }
+.sim-check { align-items: center; }
+.sim-check input[type="checkbox"], .sim-decide input[type="radio"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+.sim-check:has(input:disabled) { opacity: .55; cursor: default; }
+
+/* brief and evidence */
+.sim-fields { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 10px 0 14px; font-size: .92rem; }
+.sim-fields dt { color: var(--muted); font-weight: 600; }
+.sim-fields dd { margin: 0; }
+@media (max-width: 520px) { .sim-fields { grid-template-columns: 1fr; } .sim-fields dd { margin-bottom: 6px; } }
+.sim-doc { border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); margin: 0 0 10px; animation: sim-slide .45s ease both; }
+.sim-doc-h { font-weight: 650; font-size: .9rem; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--card); border-radius: 8px 8px 0 0; }
+.sim-doc ul { margin: 8px 0; padding-left: 28px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .84rem; }
+@keyframes sim-slide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+/* reveal */
+.sim-reveal { text-align: left; overflow: hidden; }
+.sim-cal { perspective: 600px; display: flex; justify-content: center; margin: 4px 0 18px; }
+.sim-cal span { display: inline-block; background: var(--navy); color: #fff; font-weight: 700; font-size: 1.15rem; padding: 14px 22px; border-radius: 10px; border-top: 10px solid var(--bad); transform-origin: top; animation: sim-flip .8s ease both; }
+@keyframes sim-flip { from { transform: rotateX(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.sim-panels { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 10px; }
+.sim-panels li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 8px; background: var(--sunk); }
+.sim-panels li.new { animation: scpop .45s ease; }
+.sim-panels b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--card); border: 1px solid var(--line); font-size: .85rem; }
+.sim-outcome { animation: scfade .6s ease; border-top: 1px solid var(--line); padding-top: 12px; }
+.sim-outcome h2 { margin: 8px 0 4px; }
+.sim-result { font-size: 1.6rem; margin: 0 0 8px; }
+.k-right .sim-cal span { border-top-color: var(--ok); }
+.k-over .sim-cal span { border-top-color: var(--warn); }
+.sim-tp { padding-left: 20px; }
+.sim-kind { display: inline-block; font-size: .74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--sunk); color: var(--ink2); }
+.sim-kind.k-right { background: var(--good-soft); color: var(--ok); }
+.sim-kind.k-over { background: var(--warn-soft); color: var(--warn); }
+.sim-kind.k-missed { background: var(--bad-soft); color: var(--bad); }
+
+/* debrief */
+.sim-chain { list-style: none; padding: 0; margin: 0; counter-reset: c; }
+.sim-chain li { position: relative; padding: 8px 12px; border-radius: 8px; background: var(--sunk); margin: 0 0 22px; }
+.sim-chain li:not(:last-child)::after { content: "\2193"; position: absolute; left: 50%; bottom: -21px; color: var(--ink3); }
+.sim-chain li:last-child { background: var(--bad-soft); font-weight: 650; }
+.sim-replays { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.sim-replays .btn { text-align: left; justify-content: flex-start; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-cal span, .sim-panels li.new, .sim-doc, .sim-outcome, .sim-toolmsg, .sim-narr, .sc-bubble { animation: none !important; }
+  .sim-m-hesitant.on .sc-fig { animation: none; }
+  .sc-person, .sim-gauge .track i { transition: none; }
+}

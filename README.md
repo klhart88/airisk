@@ -21,9 +21,10 @@ Plain static files: no build step, no server code. Rebuilt on the learning engin
 | `js/app.js` | Screens and behavior |
 | `js/exports.js` | Word and Excel exports, built in the browser |
 | `advisor.html`, `js/advisor.js`, `js/ai-provider.js` | Quick Response Advisor |
+| `simulator.html`, `js/simulator.js`, `css/simulator.css`, `content/sim/` | Interview Simulator (one data file per scenario) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and home-screen install |
 | `supabase/schema.sql` | Database table and privacy rules (row-level security) |
-| `tools/` | Authoring: `AUTHORING.md`, `src/*.py` unit sources, `gen_unit.py`, `check_bank.js`, `test_unit.js`, `test_exports.js`, `update_shell.js` |
+| `tools/` | Authoring: `AUTHORING.md`, `src/*.py` unit sources, `gen_unit.py`, `check_bank.js`, `test_unit.js`, `test_exports.js`, `update_shell.js`, `check_sim.js`, `test_sim.js` |
 
 ## Setup
 
@@ -63,3 +64,18 @@ AI Governance & Risk Manager appears. Only general, non-confidential questions: 
 details. Its use has been confirmed against the company's AI acceptable-use policy. Your Claude API key is saved
 only in that browser and sent only to Anthropic. History syncs; entries can be tagged to a unit or added to the
 review ladder as a flashcard.
+
+## Interview Simulator (`simulator.html`)
+
+A stand-alone practice module for Fraud/Risk reviews of new and existing AI-enabled tools. You run the interview
+with a business owner and a vendor, ask for evidence, make the call, and see what your decision led to. Some
+scenarios hide a real gap, some are low risk and should be cleared quickly, and some carry a risk worth accepting.
+
+- Opens from **Simulator** in the app's navigation, or install it as its own home-screen icon.
+- Results sync under `sim:` record ids through the same Supabase table; nothing changes in the `v5:` learning records,
+  except a Debrief takeaway you choose to add to the review ladder (`v5:rv:sim-<id>`, like the Advisor).
+- Each scenario is a data file in `content/sim/`. After adding one, run `node tools/check_sim.js` (must end
+  "All checks pass": every branch leads somewhere and every ending can be reached), then `node tools/update_shell.js`
+  to list it in `simulator.html` and `sw.js`, and `node tools/test_sim.js` for the browser test.
+- Pilot: scenario #10, "Human in the loop" (AI refund agent). The full design is in the Simulator design document.
+
