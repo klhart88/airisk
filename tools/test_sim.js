@@ -95,6 +95,21 @@ const shots = "/home/claude/scratch"; fs.mkdirSync(shots, { recursive: true });
     check((await endingTitle()) === "Right condition, never checked", "cap without validation ends Right condition, never checked");
     await writeUp(true);
 
+    // 3b. Recommend to the committee: same ending, a delay panel, and the debrief explains who owns the decision
+    await startRun(["refund API"]);
+    await pick("Walk me through"); await pick("Who decides what"); await pick("most it could refund"); await pick("return-reason text");
+    await evidence(["Configuration screen", "Sample of 50"]);
+    await p.check("input[name=sim-dec][value=escalate]");
+    for (const c of ["Hard cap of $150", "Human review of every refund above", "Test the caps in staging"]) await p.locator("#sim-conds .sim-check", { hasText: c }).click();
+    await click("#sim-decide");
+    check(await p.$eval(".sim-panels", e => /committee meets/.test(e.textContent)), "recommending to the committee adds the delay panel");
+    for (let i = 0; i < 6 && await p.$("#sim-reveal-next"); i++) await click("#sim-reveal-next");
+    check((await endingTitle()) === "Caught at intake", "recommending to the committee with the right conditions still ends Caught");
+    await writeUp(true);
+    check(await p.$$eval(".card h2", l => l.some(h => h.textContent === "Who owns this decision?")), "debrief explains who owns the decision");
+    check(await p.$eval(".sim-finding", e => /What was found \(condition\)/.test(e.textContent) && /Why it happened \(cause\)/.test(e.textContent)), "finding labels pair plain words with the audit term");
+    if (tag === "desktop") await shot("debrief-escalate");
+
     // 4. Notes, rapport and resume
     await startRun([]);
     await pick("How will you stop people abusing");

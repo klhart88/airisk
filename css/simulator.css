@@ -64,6 +64,9 @@ body.sim main { max-width: 760px; padding-bottom: calc(40px + var(--safe-b)); }
 .sim-fields { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 10px 0 14px; font-size: .92rem; }
 .sim-fields dt { color: var(--muted); font-weight: 600; }
 .sim-fields dd { margin: 0; }
+.sim-finding { grid-template-columns: 180px 1fr; }
+.sim-finding dt span { font-weight: 400; color: var(--ink3); }
+.sim-optdesc { display: block; font-size: .8rem; color: var(--ink3); margin-top: 2px; }
 @media (max-width: 520px) { .sim-fields { grid-template-columns: 1fr; } .sim-fields dd { margin-bottom: 6px; } }
 .sim-doc { border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); margin: 0 0 10px; animation: sim-slide .45s ease both; }
 .sim-doc-h { font-weight: 650; font-size: .9rem; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--card); border-radius: 8px 8px 0 0; }

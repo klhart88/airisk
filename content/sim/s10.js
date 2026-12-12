@@ -228,6 +228,13 @@
     }
   },
 
+  /* Who owns the decision. "unnecessary": within Fraud/Risk's authority, so recommending it to the committee only adds delay. */
+  decisionRights: {
+    escalate: "unnecessary",
+    note: "This one was yours to decide. The risk is fixable with standard controls, the exposure is small once the caps are in place, and no policy exception is needed. Recommending it to the risk committee is still a defensible choice, but it adds weeks and doesn’t add protection.",
+    escalatePanel: "The risk committee meets three weeks later and approves your conditions as written. Go-live slips by a month."
+  },
+
   /* First matching rule wins. */
   endings: [
     { when: { decision: ["reject"] }, ending: "over" },
@@ -281,6 +288,11 @@
   ],
 
   debrief: {
+    lead: {
+      right: "If ReturnFlow had gone live as requested, this is what internal audit would have written six months later. Your conditions stopped it.",
+      over: "Your review found the real risk, but the agent went live without any controls anyway. This is the finding now waiting to happen.",
+      missed: "Internal audit wrote this six months after go-live."
+    },
     observation: {
       condition: "The AI refund agent issued $84,000 in refunds to 40 linked accounts without human review.",
       criteria: "Refund policy requires supervisor approval above $150.",
@@ -289,7 +301,7 @@
       rec: "Enforce caps with rules outside the model, require human review above them, report exceptions daily, and test the caps before go-live."
     },
     writeUp: {
-      prompt: "Which cause belongs in the observation?",
+      prompt: "Which one best explains why it happened (the cause)?",
       options: [
         { text: "Approval relied on the vendor’s “human in the loop” claim; escalation was set by the model’s confidence and no hard cap was configured.", right: true },
         { text: "The AI model wasn’t accurate enough to tell real returns from fraudulent ones." },

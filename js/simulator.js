@@ -60,6 +60,12 @@
     { id: "decision", name: "Proportionate decision", w: 20 }, { id: "craft", name: "Interview craft", w: 10 },
     { id: "write", name: "Write-up", w: 10 }
   ];
+  const ESCALATE_WHEN = [
+    "The leftover risk is more than your role is allowed to accept",
+    "A policy exception is needed",
+    "The business owner disputes your conditions and you can’t agree",
+    "Regulators, customers or the company’s reputation are significantly exposed"
+  ];
   const KIND_PTS = { strong: 1, adequate: 0.5, weak: 0.1, counter: 0 };
   const KIND_COST = { strong: 4, adequate: 3, weak: 4, counter: 3 };
   const TYPE_NAME = { risk: "Risk present", low: "Low or no risk", ack: "Acknowledged risk" };
@@ -109,6 +115,15 @@
   }
   const endingFor = () => (sc.endings.find(e => matches(e.when)) || sc.endings[sc.endings.length - 1]).ending;
 
+  /* Who owns the decision: "unnecessary" (yours to make), "optional", or "required" (above your authority). */
+  const rights = () => sc.decisionRights || { escalate: "optional" };
+  const DECISIONS = [
+    ["approve", "Approve as requested", "You accept the request as it stands."],
+    ["conditions", "Approve with conditions", "You decide, within your own authority. The conditions must be met before go-live."],
+    ["escalate", "Recommend to the risk committee, with conditions", "You finish the review, and the committee makes the call using your conditions as its starting point."],
+    ["reject", "Reject", "The tool can’t be used."]
+  ];
+
   /* ---------- scoring ---------- */
   function score() {
     const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
@@ -125,11 +140,12 @@
     let d = 0;
     if (run.decision === "conditions" || run.decision === "escalate") {
       d = run.conds.reduce((t, id) => t + ((dec.weights || {})[id] || 0), 0) - 0.15 * (over + off);
-      if (run.decision === "escalate") d *= 0.8;
+      if (rights().escalate === "required" && run.decision === "conditions") d *= 0.5;
     }
     let calib = 1 - 0.3 * over - 0.15 * off - 0.1 * run.log.filter(l => l.kind === "weak").length;
     if (run.decision === "reject") calib -= 0.5;
-    if (run.decision === "escalate" && sc.type !== "ack") calib -= 0.15;
+    if (run.decision === "escalate" && rights().escalate === "unnecessary") calib -= 0.1;
+    if (rights().escalate === "required" && (run.decision === "approve" || run.decision === "conditions")) calib -= 0.3;
     let craft = run.rapport >= 60 ? 1 : run.rapport >= 40 ? 0.6 : 0.2;
     craft -= 0.25 * run.log.filter(l => l.kind === "counter").length;
     const vals = {
@@ -322,7 +338,7 @@
         </section>`;
     } else if (n.type === "decision") {
       body = `<section class="card"><p class="prompt">${esc(n.prompt)}</p>
-        <div class="sim-decide">${[["approve", "Approve as requested"], ["conditions", "Approve with conditions"], ["escalate", "Escalate to the risk committee with conditions"], ["reject", "Reject"]].map(o => `<label class="opt"><input type="radio" name="sim-dec" value="${o[0]}" ${run.decision === o[0] ? "checked" : ""}> <span>${o[1]}</span></label>`).join("")}</div>
+        <div class="sim-decide">${DECISIONS.map(o => `<label class="opt"><input type="radio" name="sim-dec" value="${o[0]}" ${run.decision === o[0] ? "checked" : ""}> <span>${o[1]}<small class="sim-optdesc">${esc(o[2])}</small></span></label>`).join("")}</div>
         <div id="sim-conds" ${run.decision === "conditions" || run.decision === "escalate" ? "" : "hidden"}><h4>Conditions of approval</h4>
           ${seededOrder(n.conditions.length, run.seed).map(k => n.conditions[k]).map(c => `<label class="opt sim-check"><input type="checkbox" value="${c.id}" ${run.conds.includes(c.id) ? "checked" : ""}> <span>${esc(c.text)}</span></label>`).join("")}</div>
         <button class="btn primary" id="sim-decide" ${run.decision ? "" : "disabled"}>Make the call</button></section>`;
@@ -346,11 +362,16 @@
     bindPlay();
   }
 
+  function revealPanels(o) {
+    const r = rights();
+    return run.decision === "escalate" && r.escalatePanel && o.kind !== "over" ? [r.escalatePanel].concat(o.panels) : o.panels;
+  }
   function renderReveal() {
     const o = sc.outcomes[run.ending];
     const tps = sc.turningPoints.filter(t => matches(t.when));
-    const shown = o.panels.slice(0, revealStep + 1);
-    const done = revealStep >= o.panels.length - 1;
+    const panels = revealPanels(o);
+    const shown = panels.slice(0, revealStep + 1);
+    const done = revealStep >= panels.length - 1;
     return `<section class="card sim-reveal k-${o.kind}">
       <div class="sim-cal" aria-hidden="true"><span>${esc(o.jump)}</span></div>
       <p class="sr-only">${esc(o.jump)}</p>
@@ -368,8 +389,9 @@
     const order = seededOrder(d.writeUp.options.length, run.seed + 7);
     return `<section class="card"><span class="eyebrow">Debrief</span><h1>${esc(sc.title)}</h1>
         <p>This scenario was <b>${esc(TYPE_NAME[sc.type])}</b>. Your ending: <span class="sim-kind k-${o.kind}">${esc(KIND_NAME[o.kind])}</span> ${esc(o.title)}.</p></section>
-      <section class="card"><h2>${o.kind === "right" ? "The finding you prevented" : "The finding"}</h2>
-        <dl class="sim-fields"><dt>Condition</dt><dd>${esc(ob.condition)}</dd><dt>Criteria</dt><dd>${esc(ob.criteria)}</dd><dt>Cause</dt><dd>${answered ? esc(ob.cause) : "<i>Choose below</i>"}</dd><dt>Effect</dt><dd>${esc(ob.effect)}</dd><dt>Recommendation</dt><dd>${esc(ob.rec)}</dd></dl>
+      <section class="card"><h2>${o.kind === "right" ? "The finding you prevented" : o.kind === "over" ? "The finding still waiting to happen" : "The finding"}</h2>
+        <p class="small muted">${esc((d.lead || {})[o.kind] || "")}</p>
+        <dl class="sim-fields sim-finding"><dt>What was found <span>(condition)</span></dt><dd>${esc(ob.condition)}</dd><dt>What should happen <span>(criteria)</span></dt><dd>${esc(ob.criteria)}</dd><dt>Why it happened <span>(cause)</span></dt><dd>${answered ? esc(ob.cause) : "<i>Choose below</i>"}</dd><dt>Impact <span>(effect)</span></dt><dd>${esc(ob.effect)}</dd><dt>Fix <span>(recommendation)</span></dt><dd>${esc(ob.rec)}</dd></dl>
         <p class="prompt">${esc(d.writeUp.prompt)}</p>
         ${order.map(k => { const op = d.writeUp.options[k]; const cls = answered ? (op.right ? "right" : run.writePick === k ? "wrong" : "") : ""; return `<button class="opt ${cls}" data-wu="${k}" ${answered ? "disabled" : ""}>${esc(op.text)}</button>`; }).join("")}
         ${answered ? `<p class="explain">${esc(d.writeUp.why)}</p>` : ""}
@@ -379,6 +401,9 @@
         ${scoreTips(sco).length ? `<h4>Where the points went</h4><ul class="small">${scoreTips(sco).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
         <p class="small muted">Toolkit used: ${Object.keys(run.tools).length ? Object.entries(run.tools).map(([k, v]) => esc(TOOLS.find(t => t.id === k).label) + (v > 1 ? " ×" + v : "")).join(", ") : "none"}.</p>
       </section>
+      ${rights().note ? `<section class="card"><h2>Who owns this decision?</h2><p>${esc(rights().note)}</p>
+        <p class="small muted">You chose: <b>${esc((DECISIONS.find(x => x[0] === run.decision) || ["", "—"])[1])}</b>.</p>
+        <h4>When to recommend to the risk committee</h4><ul class="small">${ESCALATE_WHEN.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
       <section class="card"><h2>The “So what?” chain</h2><ol class="sim-chain">${d.soWhat.map(s => `<li>${esc(s)}</li>`).join("")}</ol></section>
       <section class="card"><h2>The ideal path</h2><ol>${d.ideal.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
         <h4>Your path</h4><ol class="small">${run.log.map(l => `<li><span class="sim-kind k-${l.kind === "strong" ? "right" : l.kind === "adequate" ? "over" : "missed"}">${esc(l.kind)}</span> ${esc(l.text)}</li>`).join("")}</ol></section>
@@ -400,7 +425,11 @@
     if (!full("evidence")) t.push("Evidence: at least once you took a claim on trust or asked for evidence that couldn\u2019t prove the point.");
     if (!full("conseq")) t.push("Consequence: size the gap in dollars or customers before you move to the fix.");
     if (!full("decision")) t.push("Decision: compare your conditions with the ideal path below.");
-    if (!full("calib")) t.push("Calibration: some choices or conditions went further than the risk needed, or used time without learning anything.");
+    const escNote = run.decision === "escalate" && rights().escalate === "unnecessary";
+    const dec = Object.values(sc.nodes).find(n => n.type === "decision"), role = id => (dec.conditions.find(c => c.id === id) || {}).role;
+    if (!full("calib") && (run.conds.some(id => ["over", "offscope"].includes(role(id))) || run.decision === "reject" || run.log.some(l => l.kind === "weak") || !escNote)) t.push("Calibration: some choices or conditions went further than the risk needed, or used time without learning anything.");
+    if (run.decision === "escalate" && rights().escalate === "unnecessary") t.push("Calibration: this decision was within your authority. Recommending it to the committee added a delay without adding protection (see “Who owns this decision?”).");
+    if (rights().escalate === "required" && (run.decision === "approve" || run.decision === "conditions")) t.push("Decision: this risk was above your authority to accept. It needed the risk committee.");
     if (!full("craft")) t.push("Interview craft: challenging or leading questions cost you rapport.");
     return t;
   }
